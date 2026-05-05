@@ -14,6 +14,10 @@ set -euo pipefail
 ALLOWED_PATHS=(
   "packages/core/src/sources/dynamo.ts"
   "packages/core/src/sources/dynamo.test.ts"
+  # Test files that mock the DDB client to verify Lambda handlers go through
+  # dynamoSource correctly. Production handler code does NOT import the SDK —
+  # it constructs dynamoSource which internally creates the client.
+  "packages/server/src/api/handler.test.ts"
 )
 
 # Build a grep -v alternation of allowed paths

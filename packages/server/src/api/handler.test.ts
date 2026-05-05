@@ -1,0 +1,201 @@
+import {
+  DynamoDBClient,
+  type DynamoDBClient as DynamoDBClientType,
+} from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { mockClient } from 'aws-sdk-client-mock';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createDynamoSource } from '@ccms/core/sources/dynamo';
+import type {
+  APIGatewayProxyEventV2WithJWTAuthorizer,
+  APIGatewayProxyStructuredResultV2,
+} from 'aws-lambda';
+
+beforeAll(() => {
+  process.env.CCMS_TABLE_NAME = 'ccms-test';
+});
+
+const ddbMock = mockClient(DynamoDBDocumentClient);
+
+// Lazy import so beforeAll's env var is set before the module reads it.
+async function loadHandler() {
+  const mod = await import('./handler.js');
+  return mod;
+}
+
+beforeEach(async () => {
+  ddbMock.reset();
+  const { setSourceFactory } = await loadHandler();
+  // Inject a source backed by the mocked client, so handler.ts code goes
+  // through dynamoSource and the mock intercepts every command.
+  const client = DynamoDBDocumentClient.from(new DynamoDBClient({ region: 'us-west-2' }) as DynamoDBClientType);
+  setSourceFactory((tenantId, mode) =>
+    createDynamoSource({ tableName: 'ccms-test', tenantId, mode, client }),
+  );
+});
+
+afterEach(async () => {
+  const { resetSourceFactory } = await loadHandler();
+  resetSourceFactory();
+});
+
+function makeEvent(input: {
+  method: string;
+  path: string;
+  tenant?: string;
+  claims?: Record<string, unknown> | null;
+  body?: unknown;
+  query?: Record<string, string>;
+}): APIGatewayProxyEventV2WithJWTAuthorizer {
+  const claims = input.claims === null ? undefined : (input.claims ?? defaultClaims);
+  const headers: Record<string, string> = {};
+  if (input.tenant) headers['x-ccms-tenant'] = input.tenant;
+  return {
+    version: '2.0',
+    routeKey: '$default',
+    rawPath: input.path,
+    rawQueryString: '',
+    headers,
+    queryStringParameters: input.query,
+    requestContext: {
+      accountId: '0',
+      apiId: 'x',
+      domainName: 'x',
+      domainPrefix: 'x',
+      http: {
+        method: input.method,
+        path: input.path,
+        protocol: 'HTTP/1.1',
+        sourceIp: '0.0.0.0',
+        userAgent: 'test',
+      },
+      requestId: 'r',
+      routeKey: '$default',
+      stage: '$default',
+      time: '',
+      timeEpoch: 0,
+      authorizer: claims ? { jwt: { claims, scopes: null } } : (undefined as never),
+    },
+    isBase64Encoded: false,
+    body: input.body === undefined ? undefined : JSON.stringify(input.body),
+  } as unknown as APIGatewayProxyEventV2WithJWTAuthorizer;
+}
+
+const defaultClaims = {
+  sub: 'user-123',
+  email: 'matt@codecompletemedia.com',
+  tenants: '["default","acme"]',
+  role: 'editor',
+};
+
+function parse(res: APIGatewayProxyStructuredResultV2): { status: number; body: unknown } {
+  return {
+    status: res.statusCode ?? 0,
+    body: res.body ? JSON.parse(res.body) : null,
+  };
+}
+
+describe('GET /health', () => {
+  it('returns 200 without auth', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(makeEvent({ method: 'GET', path: '/health', claims: null }));
+    expect(parse(res)).toEqual({ status: 200, body: { status: 'ok' } });
+  });
+});
+
+describe('GET /me', () => {
+  it('returns user info with parsed tenants array', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(makeEvent({ method: 'GET', path: '/me' }));
+    expect(parse(res).body).toMatchObject({
+      sub: 'user-123',
+      email: 'matt@codecompletemedia.com',
+      tenants: ['default', 'acme'],
+      role: 'editor',
+    });
+  });
+
+  it('401s without JWT', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(makeEvent({ method: 'GET', path: '/me', claims: null }));
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('tenant validation', () => {
+  it('400s when X-CCMS-Tenant header missing', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(makeEvent({ method: 'GET', path: '/content/home' }));
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("403s when tenant isn't in the JWT claim", async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'GET', path: '/content/home', tenant: 'other-tenant' }),
+    );
+    expect(res.statusCode).toBe(403);
+  });
+});
+
+describe('GET /content/:slug', () => {
+  it('returns the entry from dynamoSource', async () => {
+    ddbMock.on(GetCommand).resolves({
+      Item: {
+        pk: 'TENANT#default',
+        sk: 'PAGE#home',
+        collection: 'pages',
+        id: 'home',
+        data: { title: 'Home' },
+      },
+    });
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'GET', path: '/content/home', tenant: 'default' }),
+    );
+    expect(parse(res).body).toMatchObject({
+      id: 'home',
+      collection: 'pages',
+      data: { title: 'Home' },
+    });
+  });
+
+  it('404s on missing entry', async () => {
+    ddbMock.on(GetCommand).resolves({});
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'GET', path: '/content/gone', tenant: 'default' }),
+    );
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('PUT /content/:slug', () => {
+  it('upserts via create then update fallback', async () => {
+    ddbMock.on(PutCommand).resolves({});
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({
+        method: 'PUT',
+        path: '/content/home',
+        tenant: 'default',
+        body: { collection: 'pages', data: { title: 'New' } },
+      }),
+    );
+    expect(res.statusCode).toBe(204);
+    const calls = ddbMock.commandCalls(PutCommand);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.args[0].input.Item).toMatchObject({
+      pk: 'TENANT#default',
+      sk: 'PAGE#home',
+    });
+  });
+
+  it('400s with missing body', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'PUT', path: '/content/home', tenant: 'default' }),
+    );
+    expect(res.statusCode).toBe(400);
+  });
+});

@@ -144,6 +144,50 @@ export default $config({
       },
     });
 
+    // === Phase 1 §2 — Editor API Lambda ===
+
+    const apiHandler = new sst.aws.Function("ccms-api-handler", {
+      handler: "../../packages/server/src/api/handler.handler",
+      link: [table],
+      environment: {
+        CCMS_TABLE_NAME: table.name,
+      },
+    });
+
+    const api = new sst.aws.ApiGatewayV2("ccms-api", {
+      cors: {
+        allowMethods: ["*"],
+        allowHeaders: ["Authorization", "Content-Type", "X-CCMS-Tenant"],
+        allowOrigins: ["*"],
+        allowCredentials: false,
+        maxAge: "24 hours",
+      },
+    });
+
+    // Single Lambda handles every route via internal switch. JWT enforcement
+    // for protected routes is currently in the handler itself (it 401s if
+    // event.requestContext.authorizer.jwt.claims is missing). Adding
+    // API-Gateway-level JWT authorizer comes in the auth-bridge round.
+    api.route("ANY /{proxy+}", apiHandler.arn);
+    api.route("GET /health", apiHandler.arn);
+
+    // === Phase 1 §3 — SSR Lambda for tenant sites ===
+
+    const web = new sst.aws.Astro("ccms-web", {
+      path: "../../apps/web",
+      // Read-only DDB access — spec §6.3.
+      permissions: [
+        {
+          actions: ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:BatchGetItem"],
+          resources: [table.arn, $interpolate`${table.arn}/index/*`],
+        },
+      ],
+      environment: {
+        CCMS_TABLE_NAME: table.name,
+        CCMS_DEFAULT_TENANT_ID: "default",
+      },
+    });
+
     return {
       tableName: table.name,
       mediaBucketName: mediaBucket.name,
@@ -152,6 +196,8 @@ export default $config({
       cognitoDomain: $interpolate`${userPoolDomain.domain}.auth.us-west-2.amazoncognito.com`,
       cognitoClientId: editorClient.id,
       editorUrl: editorSite.url,
+      apiUrl: api.url,
+      webUrl: web.url,
     };
   },
 });

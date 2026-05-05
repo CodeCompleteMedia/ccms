@@ -1,6 +1,7 @@
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import {
   DeleteCommand,
-  type DynamoDBDocumentClient,
+  DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
   QueryCommand,
@@ -26,12 +27,20 @@ export interface DynamoSourceOptions {
    * and to keep capabilities accurate for callers like the editor SPA.
    */
   mode: DynamoSourceMode;
-  /** Pre-constructed client. Tests pass a mocked DynamoDBDocumentClient. */
-  client: DynamoDBDocumentClient;
+  /** AWS region. Defaults to `process.env.AWS_REGION` then `us-west-2`. */
+  region?: string;
+  /**
+   * Pre-constructed client. Tests pass a mocked DynamoDBDocumentClient;
+   * production callers typically omit this and let dynamoSource construct
+   * its own — which is the whole point of the §6.3 wrapper pattern, since
+   * the alternative would force every caller to import the AWS SDK.
+   */
+  client?: DynamoDBDocumentClient;
 }
 
 export function createDynamoSource(opts: DynamoSourceOptions): ContentSource {
-  const { tableName, tenantId, mode, client } = opts;
+  const { tableName, tenantId, mode } = opts;
+  const client = opts.client ?? createDdbClient(opts.region);
   const pk = `TENANT#${tenantId}`;
   const writable = mode === 'readwrite';
   const capabilities: SourceCapabilities = { write: writable, realtime: false };
@@ -60,7 +69,7 @@ export function createDynamoSource(opts: DynamoSourceOptions): ContentSource {
           },
         }),
       );
-      const all = (out.Items ?? []).map((it) => {
+      const all = (out.Items ?? []).map((it: Record<string, unknown>) => {
         const parsed = parseSk(it.sk as string);
         return itemToEntry<T>(it, parsed?.collection ?? collection, parsed?.id ?? '');
       });
@@ -131,6 +140,26 @@ export function createDynamoSource(opts: DynamoSourceOptions): ContentSource {
       }
     },
   };
+}
+
+/**
+ * Build a DDB document client.
+ *
+ * Why `new` instead of the documented `DynamoDBDocumentClient.from(...)`:
+ * Astro's Vite SSR build dropped the `DynamoDBDocumentClient` class out of
+ * the bundle when the only reference to it was a static method call
+ * (`.from()`), making the call return `undefined` at runtime. Using `new`
+ * forces the bundler to keep the class reachable.
+ *
+ * The constructor is marked `protected` in the SDK's `.d.ts` but is fully
+ * public at runtime — `.from()` is just `return new this(...)` internally.
+ */
+export function createDdbClient(region?: string): DynamoDBDocumentClient {
+  const ddb = new DynamoDBClient({
+    region: region ?? process.env.AWS_REGION ?? 'us-west-2',
+  });
+  // @ts-expect-error: protected ctor in the .d.ts; public in JS. See above.
+  return new DynamoDBDocumentClient(ddb);
 }
 
 // --- SK encoding ----------------------------------------------------------
