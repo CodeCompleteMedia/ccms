@@ -52,19 +52,19 @@ export default $config({
       },
     });
 
-    // Three buckets per spec §4.3. Public access blocked by SST default;
-    // CloudFront OAC will be wired up in Phase 1.
+    // Two persistent buckets per spec §4.3. Public access blocked by SST
+    // default; CloudFront OAC will be wired up in Phase 1. The editor-SPA
+    // bucket is managed by sst.aws.StaticSite below (§0.5).
     const mediaBucket = new sst.aws.Bucket("ccms-media", {
       versioning: true,
     });
     const assetsBucket = new sst.aws.Bucket("ccms-assets", {
       versioning: true,
     });
-    const editorBucket = new sst.aws.Bucket("ccms-editor-spa");
 
     // Cognito user pool per spec §4.5. Hosted UI custom domain
-    // (auth.your-agency.com) is deferred to §0.5 — registration + ACM cert
-    // require a registered domain.
+    // (auth.your-agency.com) is deferred until an agency domain is
+    // registered — for now we use Cognito's prefix domain (§0.5 below).
     const userPool = new sst.aws.CognitoUserPool("ccms-users", {
       usernames: ["email"],
       transform: {
@@ -82,12 +82,71 @@ export default $config({
       },
     });
 
+    // §0.5 — Editor SPA login shell.
+    //
+    // No agency domain is registered yet, so:
+    //   - Cognito hosted UI uses a prefix domain (ccms-<stage>-<account>.auth.<region>.amazoncognito.com)
+    //   - Editor SPA gets the default CloudFront URL from sst.aws.StaticSite
+    //
+    // Two-pass deploy: first run uses the placeholder callback URL below
+    // and emits editorUrl in outputs; second run is invoked with
+    // CCMS_EDITOR_URL set to that value, which updates the Cognito app
+    // client's callback so the PKCE flow works.
+    const accountId = aws.getCallerIdentityOutput({}).accountId;
+
+    const userPoolDomain = new aws.cognito.UserPoolDomain(
+      "ccms-userpool-domain",
+      {
+        domain: $interpolate`ccms-${$app.stage}-${accountId}`,
+        userPoolId: userPool.id,
+      },
+    );
+
+    const callbackUrl = process.env.CCMS_EDITOR_URL ?? "https://localhost/";
+
+    const editorClient = new aws.cognito.UserPoolClient("ccms-editor-client", {
+      userPoolId: userPool.id,
+      name: $interpolate`ccms-${$app.stage}-editor`,
+      generateSecret: false,
+      explicitAuthFlows: ["ALLOW_USER_SRP_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
+      allowedOauthFlows: ["code"],
+      allowedOauthFlowsUserPoolClient: true,
+      allowedOauthScopes: ["openid", "email", "profile"],
+      callbackUrls: [callbackUrl],
+      logoutUrls: [callbackUrl],
+      supportedIdentityProviders: ["COGNITO"],
+      preventUserExistenceErrors: "ENABLED",
+      accessTokenValidity: 60,
+      idTokenValidity: 60,
+      refreshTokenValidity: 30,
+      tokenValidityUnits: {
+        accessToken: "minutes",
+        idToken: "minutes",
+        refreshToken: "days",
+      },
+    });
+
+    const editorSite = new sst.aws.StaticSite("ccms-editor-spa", {
+      path: "../../apps/editor",
+      build: {
+        command: "pnpm build",
+        output: "dist",
+      },
+      environment: {
+        PUBLIC_COGNITO_DOMAIN: $interpolate`${userPoolDomain.domain}.auth.us-west-2.amazoncognito.com`,
+        PUBLIC_COGNITO_CLIENT_ID: editorClient.id,
+        PUBLIC_AWS_REGION: "us-west-2",
+      },
+    });
+
     return {
       tableName: table.name,
       mediaBucketName: mediaBucket.name,
       assetsBucketName: assetsBucket.name,
-      editorBucketName: editorBucket.name,
       userPoolId: userPool.id,
+      cognitoDomain: $interpolate`${userPoolDomain.domain}.auth.us-west-2.amazoncognito.com`,
+      cognitoClientId: editorClient.id,
+      editorUrl: editorSite.url,
     };
   },
 });

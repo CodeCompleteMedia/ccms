@@ -1,0 +1,52 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --fg: #0a0a0a;
+  --muted: #6b6b6b;
+  --accent: #6f5cff;
+  --border: #e5e5e5;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a0a0a;
+    --fg: #fafafa;
+    --muted: #888;
+    --border: #1f1f1f;
+  }
+}
+
+html, body { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); color: var(--fg); }
+
+main {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+}
+
+h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 0.5rem; }
+
+.muted { color: var(--muted); font-size: 0.875rem; margin: 0 0 2rem; }
+
+#app { padding-top: 1rem; }
+
+button {
+  font: inherit;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+button:hover { opacity: 0.9; }
+button.secondary { background: transparent; color: var(--fg); }
+
+details { margin: 1rem 0; }
+details summary { cursor: pointer; color: var(--muted); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; word-break: break-all; }
+
+.error { color: #c11; }

@@ -1,0 +1,38 @@
+---
+// Build-time config from SST's `environment` option (see packages/infra/sst.config.ts).
+// Astro injects PUBLIC_* env vars; we surface them on window so /login-shell.js
+// can read without fetching another file.
+const cognitoDomain = import.meta.env.PUBLIC_COGNITO_DOMAIN ?? "";
+const cognitoClientId = import.meta.env.PUBLIC_COGNITO_CLIENT_ID ?? "";
+const awsRegion = import.meta.env.PUBLIC_AWS_REGION ?? "us-west-2";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CCMS Editor</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script
+      is:inline
+      define:vars={{ cognitoDomain, cognitoClientId, awsRegion }}
+    >
+      window.__CCMS_CONFIG = {
+        cognitoDomain,
+        cognitoClientId,
+        region: awsRegion,
+      };
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>CCMS Editor</h1>
+      <p class="muted">
+        Phase 0.5 login shell — authentication only. Editor surfaces ship in Phase 1.
+      </p>
+      <div id="app" data-state="loading">Loading…</div>
+    </main>
+    <script type="module" src="/login-shell.js"></script>
+  </body>
+</html>
