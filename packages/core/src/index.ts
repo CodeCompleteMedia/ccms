@@ -4,7 +4,11 @@ export type {
   Query,
   SourceCapabilities,
 } from './content-source.js';
-export { ReadOnlySourceError } from './content-source.js';
+export {
+  ReadOnlySourceError,
+  EntryAlreadyExistsError,
+  EntryNotFoundError,
+} from './content-source.js';
 export { defineConfig, getConfig } from './config.js';
 export type { CcmsConfig } from './config.js';
 export { useContent, useContentList } from './use-content.js';

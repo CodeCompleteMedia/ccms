@@ -8,10 +8,10 @@
     "deploy": "sst deploy",
     "deploy:dev": "sst deploy --stage dev",
     "remove": "sst remove",
-    "console": "sst console",
-    "typecheck": "tsc --noEmit"
+    "console": "sst console"
   },
   "devDependencies": {
+    "@types/node": "^22.10.5",
     "sst": "^3.4.0",
     "typescript": "^5.7.2"
   }

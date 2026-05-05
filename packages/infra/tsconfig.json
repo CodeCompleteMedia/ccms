@@ -2,7 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": false,
+    "noUncheckedIndexedAccess": false
   },
   "include": ["sst.config.ts", ".sst/platform/config.d.ts"]
 }

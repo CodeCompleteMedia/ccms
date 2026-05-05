@@ -2,8 +2,13 @@
 
 // CCMS infrastructure as code.
 // See CCMS-AWS-SPEC.md and CCMS-AWS-PHASE-1-CHECKLIST.md for the full plan.
-// Phase 0.3: this file deploys an empty stack to verify SST + AWS wiring.
-// Phase 0.4 will uncomment the resource scaffolding below.
+//
+// Note: this file is validated by `sst deploy` (which runs its own
+// typecheck against SST's bundled platform definitions). The workspace's
+// `pnpm typecheck` deliberately skips this package — running tsc against
+// SST's vendored .sst/platform internals fights with our strict
+// `tsconfig.base.json` (verbatimModuleSyntax, noImplicitOverride, etc.),
+// and the result is whack-a-mole on upstream code we don't own.
 
 export default $config({
   app(input) {

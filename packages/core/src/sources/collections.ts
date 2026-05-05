@@ -1,7 +1,19 @@
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  readdirSync,
+  statSync,
+  mkdirSync,
+  unlinkSync,
+} from 'node:fs';
 import { join, resolve, basename, extname } from 'node:path';
 import matter from 'gray-matter';
-import { ReadOnlySourceError } from '../content-source.js';
+import {
+  ReadOnlySourceError,
+  EntryAlreadyExistsError,
+  EntryNotFoundError,
+} from '../content-source.js';
 import type { ContentSource, Entry, Query, SourceCapabilities } from '../content-source.js';
 
 export interface CollectionsSourceOptions {
@@ -52,9 +64,7 @@ export function createCollectionsSource(opts: CollectionsSourceOptions): Content
 
     async get<T>(collection: string, id: string): Promise<Entry<T>> {
       const file = findEntryFile(root, collection, id);
-      if (!file) {
-        throw new Error(`Entry not found: ${collection}/${id}`);
-      }
+      if (!file) throw new EntryNotFoundError(collection, id);
       return readEntry<T>(file, collection, id);
     },
 
@@ -79,12 +89,38 @@ export function createCollectionsSource(opts: CollectionsSourceOptions): Content
     async update<T>(collection: string, id: string, patch: Partial<T>): Promise<void> {
       if (!writable) throw new ReadOnlySourceError('collections');
       const file = findEntryFile(root, collection, id);
-      if (!file) throw new Error(`Entry not found: ${collection}/${id}`);
+      if (!file) throw new EntryNotFoundError(collection, id);
       const raw = readFileSync(file, 'utf8');
       const parsed = matter(raw);
       const nextData = { ...(parsed.data as object), ...patch } as Record<string, unknown>;
       const next = matter.stringify(parsed.content, nextData);
       writeFileSync(file, next, 'utf8');
     },
+
+    async create<T>(collection: string, id: string, data: T): Promise<void> {
+      if (!writable) throw new ReadOnlySourceError('collections');
+      assertSafeId(id);
+      if (findEntryFile(root, collection, id)) {
+        throw new EntryAlreadyExistsError(collection, id);
+      }
+      const dir = join(root, collection);
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+      const file = join(dir, `${id}.md`);
+      const contents = matter.stringify('', data as Record<string, unknown>);
+      writeFileSync(file, contents, 'utf8');
+    },
+
+    async delete(collection: string, id: string): Promise<void> {
+      if (!writable) throw new ReadOnlySourceError('collections');
+      const file = findEntryFile(root, collection, id);
+      if (!file) throw new EntryNotFoundError(collection, id);
+      unlinkSync(file);
+    },
   };
+}
+
+function assertSafeId(id: string): void {
+  if (!id || id.includes('/') || id.includes('\\') || id === '.' || id === '..' || id.includes('\0')) {
+    throw new Error(`Invalid entry id: ${JSON.stringify(id)}`);
+  }
 }
