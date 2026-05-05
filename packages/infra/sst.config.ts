@@ -26,34 +26,68 @@ export default $config({
     };
   },
   async run() {
-    // No resources yet — Phase 0.3 verifies the empty-stack deploy path.
-    //
-    // Phase 0.4 scaffolding (uncomment when 0.4 starts):
-    //
-    // const table = new sst.aws.Dynamo("ccms-prod", {
-    //   fields: { pk: "string", sk: "string" },
-    //   primaryIndex: { hashKey: "pk", rangeKey: "sk" },
-    //   globalIndexes: {
-    //     GSI1: {
-    //       hashKey: "gsi1pk",
-    //       rangeKey: "gsi1sk",
-    //       projection: "all",
-    //     },
-    //   },
-    //   pointInTimeRecovery: true,
-    //   stream: "none", // Spec §4.3 — streams disabled
-    // });
-    //
-    // const mediaBucket = new sst.aws.Bucket("ccms-media", {
-    //   versioning: true,
-    // });
-    // const assetsBucket = new sst.aws.Bucket("ccms-assets", {
-    //   versioning: true,
-    // });
-    // const editorBucket = new sst.aws.Bucket("ccms-editor-spa");
-    //
-    // const userPool = new sst.aws.CognitoUserPool("ccms-users", {
-    //   usernames: ["email"],
-    // });
+    // Phase 0.4 — bare resources, no custom domains (those land in §0.5).
+
+    // Single-table DynamoDB per spec §4.4.
+    // Streams stay disabled (spec §4.3 H3 fix — audit writes are explicit).
+    const table = new sst.aws.Dynamo("ccms-prod", {
+      fields: {
+        pk: "string",
+        sk: "string",
+        gsi1pk: "string",
+        gsi1sk: "string",
+      },
+      primaryIndex: { hashKey: "pk", rangeKey: "sk" },
+      globalIndexes: {
+        GSI1: {
+          hashKey: "gsi1pk",
+          rangeKey: "gsi1sk",
+          projection: "all",
+        },
+      },
+      transform: {
+        table: {
+          pointInTimeRecovery: { enabled: true },
+        },
+      },
+    });
+
+    // Three buckets per spec §4.3. Public access blocked by SST default;
+    // CloudFront OAC will be wired up in Phase 1.
+    const mediaBucket = new sst.aws.Bucket("ccms-media", {
+      versioning: true,
+    });
+    const assetsBucket = new sst.aws.Bucket("ccms-assets", {
+      versioning: true,
+    });
+    const editorBucket = new sst.aws.Bucket("ccms-editor-spa");
+
+    // Cognito user pool per spec §4.5. Hosted UI custom domain
+    // (auth.your-agency.com) is deferred to §0.5 — registration + ACM cert
+    // require a registered domain.
+    const userPool = new sst.aws.CognitoUserPool("ccms-users", {
+      usernames: ["email"],
+      transform: {
+        userPool: {
+          passwordPolicy: {
+            minimumLength: 12,
+            requireLowercase: true,
+            requireUppercase: true,
+            requireNumbers: true,
+            requireSymbols: true,
+          },
+          mfaConfiguration: "OPTIONAL",
+          softwareTokenMfaConfiguration: { enabled: true },
+        },
+      },
+    });
+
+    return {
+      tableName: table.name,
+      mediaBucketName: mediaBucket.name,
+      assetsBucketName: assetsBucket.name,
+      editorBucketName: editorBucket.name,
+      userPoolId: userPool.id,
+    };
   },
 });
