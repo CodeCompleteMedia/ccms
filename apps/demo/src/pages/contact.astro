@@ -1,0 +1,127 @@
+---
+import Nav from '../components/ccms/nav/Nav.astro';
+
+const subject = encodeURIComponent('ccms — agency conversation');
+const mailto = `mailto:hello@example.com?subject=${subject}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Talk to us — ccms</title>
+    <meta name="description" content="Have a client site you want to ship with ccms? Let's talk." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <Nav entry="site" />
+    <main class="contact">
+      <a class="contact__back" href="/">← Back</a>
+      <h1 class="contact__title">Have a client site to ship?</h1>
+      <p class="contact__lede">
+        Tell us what you're working on. A timeline, a brand brief, or a half-formed idea
+        all work. We'll write back the same week.
+      </p>
+      <a class="contact__cta" href={mailto}>
+        <span>Send a note</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <p class="contact__small">Or DM the agency operator who pointed you here.</p>
+    </main>
+
+    <style is:global>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--color-surface);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      html { color-scheme: dark; }
+    </style>
+
+    <style>
+      .contact {
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: var(--space-5);
+        padding: var(--space-12) var(--space-6);
+        max-width: 56rem;
+        margin: 0 auto;
+      }
+      .contact__back {
+        align-self: flex-start;
+        color: var(--color-text-muted);
+        font-size: var(--size-step--1);
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        margin-bottom: var(--space-6);
+        transition: color var(--motion-duration-fast) var(--motion-ease-out-quart);
+      }
+      .contact__back:hover,
+      .contact__back:focus-visible {
+        color: var(--color-text);
+      }
+      .contact__back:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 4px;
+        border-radius: 4px;
+      }
+      .contact__title {
+        margin: 0;
+        font-size: var(--size-step-5, clamp(2.5rem, 1.8rem + 2vw, 4rem));
+        font-weight: 600;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
+        max-width: 22ch;
+      }
+      .contact__lede {
+        margin: 0;
+        font-size: var(--size-step-1);
+        line-height: 1.5;
+        color: var(--color-text-muted);
+        max-width: 48ch;
+      }
+      .contact__cta {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: 0.95rem 1.6rem;
+        margin-top: var(--space-4);
+        border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
+        border-radius: var(--radius-pill);
+        background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+        color: var(--color-text);
+        font-weight: 500;
+        text-decoration: none;
+        transition:
+          background var(--motion-duration-fast) var(--motion-ease-out-quart),
+          border-color var(--motion-duration-fast) var(--motion-ease-out-quart);
+      }
+      .contact__cta:hover {
+        background: color-mix(in oklab, var(--color-accent) 28%, transparent);
+        border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+      }
+      .contact__cta:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 4px;
+      }
+      .contact__small {
+        margin: var(--space-4) 0 0;
+        color: var(--color-text-muted);
+        font-size: var(--size-step--1);
+      }
+    </style>
+  </body>
+</html>

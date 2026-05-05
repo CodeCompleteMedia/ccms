@@ -1,0 +1,54 @@
+---
+/**
+ * Cover — typographic project covers (3 treatments) or a real image.
+ *
+ * Pure HTML/CSS, token-only colors. Each treatment is a different
+ * compositional approach the agency catalog can use as a default until
+ * real cover imagery is supplied. All treatments work in any whitelabel
+ * deployment because they use no hardcoded colors.
+ */
+import type { Project } from './featured-work.schema';
+
+interface Props {
+  project: Project;
+  /** "feature" gets a 3:4 cover; "sibling" gets 4:3. */
+  size: 'feature' | 'sibling';
+}
+
+const { project, size } = Astro.props;
+const cover = project.cover;
+const initial = project.title.charAt(0).toUpperCase();
+---
+
+{cover.kind === 'image' && (
+  <div class={`ccms-cover ccms-cover--image ccms-cover--${size}`}>
+    <img src={cover.src} alt={cover.alt} loading="lazy" decoding="async" />
+  </div>
+)}
+
+{cover.kind === 'typographic' && cover.treatment === 'grid' && (
+  <div class={`ccms-cover ccms-cover--grid ccms-cover--${size}`} aria-hidden="true">
+    <span class="ccms-cover__corner ccms-cover__corner--tl">{String(project.year).slice(-2)}</span>
+    <span class="ccms-cover__corner ccms-cover__corner--tr">{project.roles[0]}</span>
+    <span class="ccms-cover__center">{project.title}</span>
+    <span class="ccms-cover__corner ccms-cover__corner--bl">
+      <span class="ccms-cover__rule" aria-hidden="true"></span>
+      {project.year}
+    </span>
+    <span class="ccms-cover__corner ccms-cover__corner--br">{project.roles.length > 1 ? project.roles[1] : ''}</span>
+  </div>
+)}
+
+{cover.kind === 'typographic' && cover.treatment === 'monogram' && (
+  <div class={`ccms-cover ccms-cover--monogram ccms-cover--${size}`} aria-hidden="true">
+    <span class="ccms-cover__monogram">{initial}</span>
+    <span class="ccms-cover__wordmark">{project.title}</span>
+  </div>
+)}
+
+{cover.kind === 'typographic' && cover.treatment === 'bleed' && (
+  <div class={`ccms-cover ccms-cover--bleed ccms-cover--${size}`} aria-hidden="true">
+    <span class="ccms-cover__bleed-title">{project.title}</span>
+    <span class="ccms-cover__bleed-meta">{project.year} · {project.roles.join(' · ')}</span>
+  </div>
+)}

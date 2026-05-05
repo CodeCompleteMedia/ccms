@@ -1,0 +1,29 @@
+{
+  "name": "ccms",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lightweight whitelabel CMS — packageable Astro elements with inline editing.",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter playground dev",
+    "demo": "pnpm --filter demo dev",
+    "demo:overlay": "CCMS_OVERLAY=1 pnpm --filter demo dev",
+    "build": "pnpm -r --filter='./packages/*' build",
+    "build:registry": "node scripts/build-registry.mjs",
+    "format": "biome format --write .",
+    "lint": "biome lint .",
+    "check": "biome check .",
+    "typecheck": "pnpm -r typecheck",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@changesets/cli": "^2.27.10",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

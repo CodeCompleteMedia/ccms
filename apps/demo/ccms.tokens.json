@@ -1,0 +1,54 @@
+{
+  "color": {
+    "surface":       { "value": "#0a0a0c" },
+    "surface-2":     { "value": "#13131a" },
+    "text":          { "value": "#f5f5f7" },
+    "text-muted":    { "value": "rgba(245, 245, 247, 0.62)" },
+    "text-subtle":   { "value": "rgba(245, 245, 247, 0.38)" },
+    "accent":        { "value": "#a78bfa" },
+    "accent-glow":   { "value": "rgba(167, 139, 250, 0.45)" },
+    "border":        { "value": "rgba(245, 245, 247, 0.08)" },
+    "border-strong": { "value": "rgba(245, 245, 247, 0.16)" }
+  },
+  "font": {
+    "display": { "value": "'Geist', system-ui, -apple-system, sans-serif" },
+    "body":    { "value": "'Geist', system-ui, -apple-system, sans-serif" },
+    "mono":    { "value": "'Geist Mono', ui-monospace, SFMono-Regular, monospace" }
+  },
+  "size": {
+    "step--1": { "value": "clamp(0.79rem, 0.77rem + 0.10vw, 0.85rem)" },
+    "step-0":  { "value": "clamp(1rem, 0.95rem + 0.20vw, 1.13rem)" },
+    "step-1":  { "value": "clamp(1.25rem, 1.18rem + 0.32vw, 1.50rem)" },
+    "step-2":  { "value": "clamp(1.56rem, 1.44rem + 0.59vw, 2.00rem)" },
+    "step-3":  { "value": "clamp(1.95rem, 1.74rem + 1.06vw, 2.66rem)" },
+    "step-4":  { "value": "clamp(2.44rem, 2.05rem + 1.95vw, 3.55rem)" },
+    "step-5":  { "value": "clamp(3.05rem, 2.34rem + 3.55vw, 4.73rem)" },
+    "step-6":  { "value": "clamp(3.81rem, 2.55rem + 6.32vw, 6.31rem)" }
+  },
+  "space": {
+    "1":  { "value": "0.25rem" },
+    "2":  { "value": "0.5rem" },
+    "3":  { "value": "0.75rem" },
+    "4":  { "value": "1rem" },
+    "5":  { "value": "1.5rem" },
+    "6":  { "value": "2rem" },
+    "8":  { "value": "3rem" },
+    "10": { "value": "4rem" },
+    "12": { "value": "6rem" },
+    "16": { "value": "8rem" }
+  },
+  "radius": {
+    "sm":   { "value": "6px" },
+    "md":   { "value": "10px" },
+    "lg":   { "value": "16px" },
+    "pill": { "value": "999px" }
+  },
+  "motion": {
+    "ease-out-expo":   { "value": "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "ease-out-quart":  { "value": "cubic-bezier(0.25, 1, 0.5, 1)" },
+    "ease-in-out":     { "value": "cubic-bezier(0.65, 0, 0.35, 1)" },
+    "duration-fast":   { "value": "180ms" },
+    "duration-base":   { "value": "320ms" },
+    "duration-slow":   { "value": "640ms" }
+  }
+}

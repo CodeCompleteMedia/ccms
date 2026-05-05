@@ -1,0 +1,137 @@
+---
+/**
+ * ccms · FeaturedWork
+ *
+ * Asymmetric editorial grid: one large feature + two stacked siblings.
+ * Reads section copy from the singleton `featured-work` collection and
+ * project rows from the multi-entry `projects` collection.
+ *
+ * Selection rule (hybrid): all projects with `alwaysFeature: true` first,
+ * then the rest, both ordered by year desc. Take the first `count` (default 3).
+ *
+ * Project content edits live on /work and /work/<slug>; this section is
+ * read-only for project fields. Section copy (eyebrow, title, view-all) is
+ * still inline-editable on the home.
+ */
+import { getCollection } from 'astro:content';
+import './featured-work.css';
+import Cover from './Cover.astro';
+import type { FeaturedWorkData, Project } from './featured-work.schema';
+
+interface Props {
+  /** Section copy entry id. Defaults to "home". */
+  entry?: string;
+  /** Optional inline section copy (skips collection lookup). */
+  data?: FeaturedWorkData;
+}
+
+const { entry = 'home', data: inlineData } = Astro.props;
+
+let data: FeaturedWorkData;
+if (inlineData) {
+  data = inlineData;
+} else {
+  const { useContent } = await import('@ccms/core');
+  const result = await useContent<FeaturedWorkData>('featured-work', entry);
+  data = result.data;
+}
+
+const collectionId = `featured-work:${entry}`;
+
+const projectEntries = await getCollection('projects');
+const allProjects = projectEntries.map((e) => ({
+  ...(e.data as Project),
+  slug: e.id.replace(/\.(md|mdx)$/, ''),
+}));
+
+// Hybrid selection: alwaysFeature first (year desc), then the rest (year desc).
+const sortByYearDesc = <T extends { year: number }>(a: T, b: T): number => b.year - a.year;
+const pinned = allProjects.filter((p) => p.alwaysFeature).sort(sortByYearDesc);
+const rest = allProjects.filter((p) => !p.alwaysFeature).sort(sortByYearDesc);
+const selected = [...pinned, ...rest].slice(0, data.count);
+
+const [featureProject, ...siblings] = selected;
+const projectHref = (slug: string): string => `/work/${slug}`;
+---
+
+{selected.length > 0 && (
+  <section class="ccms-featured" id="work" aria-labelledby={`${collectionId}-title`}>
+    <div class="ccms-featured__inner">
+      <header class="ccms-featured__header">
+        <span class="ccms-featured__eyebrow" data-ccms-id={`${collectionId}:eyebrow`}>
+          {data.eyebrow}
+        </span>
+        <h2
+          class="ccms-featured__title"
+          id={`${collectionId}-title`}
+          data-ccms-id={`${collectionId}:title`}
+        >{data.title}</h2>
+      </header>
+
+      <div class="ccms-featured__grid">
+        {featureProject && (
+          <a class="ccms-featured__card" href={projectHref(featureProject.slug)}>
+            <div class="ccms-featured__cover-wrap ccms-featured__cover-wrap--feature">
+              <Cover project={featureProject} size="feature" />
+              <span class="ccms-featured__view-pill" aria-hidden="true">
+                View case
+                <span class="ccms-featured__view-pill-arrow">→</span>
+              </span>
+            </div>
+            <span class="ccms-featured__meta" aria-hidden="true">
+              <span>{featureProject.year}</span>
+              {featureProject.roles.map((role) => (
+                <>
+                  <span class="ccms-featured__meta-sep">·</span>
+                  <span>{role}</span>
+                </>
+              ))}
+            </span>
+            <h3 class="ccms-featured__card-title">
+              <span class="ccms-featured__card-title-text">{featureProject.title}</span>
+            </h3>
+            {featureProject.summary && (
+              <p class="ccms-featured__summary">{featureProject.summary}</p>
+            )}
+          </a>
+        )}
+
+        <div class="ccms-featured__siblings">
+          {siblings.map((p) => (
+            <a class="ccms-featured__card" href={projectHref(p.slug)}>
+              <div class="ccms-featured__cover-wrap ccms-featured__cover-wrap--sibling">
+                <Cover project={p} size="sibling" />
+                <span class="ccms-featured__view-pill" aria-hidden="true">
+                  View case
+                  <span class="ccms-featured__view-pill-arrow">→</span>
+                </span>
+              </div>
+              <span class="ccms-featured__meta" aria-hidden="true">
+                <span>{p.year}</span>
+                {p.roles.map((role) => (
+                  <>
+                    <span class="ccms-featured__meta-sep">·</span>
+                    <span>{role}</span>
+                  </>
+                ))}
+              </span>
+              <h3 class="ccms-featured__card-title">
+                <span class="ccms-featured__card-title-text">{p.title}</span>
+              </h3>
+              {p.summary && <p class="ccms-featured__summary">{p.summary}</p>}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      {data.viewAll && (
+        <div class="ccms-featured__view-all-row">
+          <a class="ccms-featured__view-all" href={data.viewAll.href}>
+            <span data-ccms-id={`${collectionId}:viewAll.label`}>{data.viewAll.label}</span>
+            <span class="ccms-featured__view-all-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+)}

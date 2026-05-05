@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-04-30T00:00:00Z",
+  "title": "Design System: ccms",
+  "extensions": {
+    "colorMeta": {
+      "surface": {
+        "role": "neutral",
+        "displayName": "Atelier Black",
+        "canonical": "oklch(13% 0.005 290)",
+        "tonalRamp": [
+          "oklch(8% 0.005 290)",
+          "oklch(13% 0.005 290)",
+          "oklch(20% 0.006 290)",
+          "oklch(30% 0.008 290)",
+          "oklch(45% 0.008 290)",
+          "oklch(62% 0.006 290)",
+          "oklch(80% 0.005 290)",
+          "oklch(96% 0.003 290)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Bond White",
+        "canonical": "oklch(96% 0.003 290)",
+        "tonalRamp": [
+          "oklch(20% 0.005 290)",
+          "oklch(35% 0.005 290)",
+          "oklch(50% 0.005 290)",
+          "oklch(65% 0.004 290)",
+          "oklch(78% 0.003 290)",
+          "oklch(86% 0.003 290)",
+          "oklch(92% 0.003 290)",
+          "oklch(96% 0.003 290)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Half-Tone Bond",
+        "canonical": "oklch(96% 0.003 290 / 0.62)",
+        "tonalRamp": [
+          "oklch(96% 0.003 290 / 0.20)",
+          "oklch(96% 0.003 290 / 0.32)",
+          "oklch(96% 0.003 290 / 0.45)",
+          "oklch(96% 0.003 290 / 0.55)",
+          "oklch(96% 0.003 290 / 0.62)",
+          "oklch(96% 0.003 290 / 0.74)",
+          "oklch(96% 0.003 290 / 0.86)",
+          "oklch(96% 0.003 290 / 1.00)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Studio Lavender",
+        "canonical": "oklch(70% 0.18 290)",
+        "tonalRamp": [
+          "oklch(20% 0.10 290)",
+          "oklch(32% 0.14 290)",
+          "oklch(45% 0.17 290)",
+          "oklch(58% 0.18 290)",
+          "oklch(70% 0.18 290)",
+          "oklch(80% 0.15 290)",
+          "oklch(88% 0.10 290)",
+          "oklch(95% 0.05 290)"
+        ]
+      },
+      "accent-glow": {
+        "role": "primary",
+        "displayName": "Lavender Halo",
+        "canonical": "oklch(70% 0.18 290 / 0.45)",
+        "tonalRamp": [
+          "oklch(70% 0.18 290 / 0.10)",
+          "oklch(70% 0.18 290 / 0.20)",
+          "oklch(70% 0.18 290 / 0.30)",
+          "oklch(70% 0.18 290 / 0.45)",
+          "oklch(70% 0.18 290 / 0.60)",
+          "oklch(70% 0.18 290 / 0.75)",
+          "oklch(70% 0.18 290 / 0.90)",
+          "oklch(70% 0.18 290 / 1.00)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(96% 0.003 290 / 0.08)",
+        "tonalRamp": [
+          "oklch(96% 0.003 290 / 0.04)",
+          "oklch(96% 0.003 290 / 0.08)",
+          "oklch(96% 0.003 290 / 0.12)",
+          "oklch(96% 0.003 290 / 0.16)",
+          "oklch(96% 0.003 290 / 0.24)",
+          "oklch(96% 0.003 290 / 0.40)",
+          "oklch(96% 0.003 290 / 0.60)",
+          "oklch(96% 0.003 290 / 0.85)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Heavy",
+        "canonical": "oklch(96% 0.003 290 / 0.16)",
+        "tonalRamp": [
+          "oklch(96% 0.003 290 / 0.08)",
+          "oklch(96% 0.003 290 / 0.12)",
+          "oklch(96% 0.003 290 / 0.16)",
+          "oklch(96% 0.003 290 / 0.24)",
+          "oklch(96% 0.003 290 / 0.36)",
+          "oklch(96% 0.003 290 / 0.52)",
+          "oklch(96% 0.003 290 / 0.72)",
+          "oklch(96% 0.003 290 / 0.92)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headlines exclusively. One per page max. Always paired with the character-stagger entrance animation."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section openers below the Hero. Use sparingly; most surfaces don't need a second display moment."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Sub-headings within sections, card titles, mobile menu link size."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraph copy and prose. Capped at 65ch. Half-Tone Bond color when paired with display headline."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Eyebrows, status pill text, micro-labels, button labels. The only uppercase use in the system."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-pill",
+        "value": "0 8px 32px rgba(0, 0, 0, 0.4)",
+        "purpose": "The single standing shadow in the system, on the dev-only editor status pill. No rendered element ever uses box-shadow."
+      },
+      {
+        "name": "accent-halo-md",
+        "value": "0 0 8px var(--color-accent-glow)",
+        "purpose": "The pulsating dot in the eyebrow chip. Glow rather than shadow."
+      },
+      {
+        "name": "accent-halo-cta",
+        "value": "radial-gradient(160px circle at var(--cta-mx) var(--cta-my), var(--color-accent-glow), transparent 70%)",
+        "purpose": "Cursor-tracked halo behind CTA Pill on hover, applied via ::before pseudo-element. Lift-from-light, not weight."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default easing for entrance animations (character cascade, link reveal, sheet open). Strong overshoot tail, no bounce."
+      },
+      {
+        "name": "ease-out-quart",
+        "value": "cubic-bezier(0.25, 1, 0.5, 1)",
+        "purpose": "State-change easing for hover, focus, color shifts. Softer than expo; appropriate for steady-state transitions."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Symmetric easing for the eyebrow dot's breathing pulse — the only continuous animation in the system."
+      },
+      {
+        "name": "duration-fast",
+        "value": "180ms",
+        "purpose": "Hover and focus state changes (color shifts, border-color shifts)."
+      },
+      {
+        "name": "duration-base",
+        "value": "320ms",
+        "purpose": "Default entrance and transition duration. Mobile menu open, CTA glow fade-in, link underline draw."
+      },
+      {
+        "name": "duration-slow",
+        "value": "640ms",
+        "purpose": "Display headline character cascade, subhead fade-in, full-page entrance choreography."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "< 720px",
+        "purpose": "Mobile menu sheet active. Nav links and CTA hidden behind hamburger."
+      },
+      {
+        "name": "desktop",
+        "value": "≥ 720px",
+        "purpose": "Full Nav inline. Mobile sheet hidden."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "CTA Pill (Hero)",
+      "kind": "button",
+      "refersTo": "cta-pill",
+      "description": "Hero call-to-action. Tinted-accent fill on dark surface, magnetic cursor effect, radial halo on hover.",
+      "html": "<a class=\"ds-cta-pill\" href=\"#\"><span>Get started</span><span class=\"ds-cta-pill__arrow\" aria-hidden=\"true\">→</span></a>",
+      "css": ".ds-cta-pill { position: relative; display: inline-flex; align-items: center; gap: 0.75rem; padding: 0.95rem 1.6rem; border: 1px solid color-mix(in oklab, var(--color-accent, #a78bfa) 40%, transparent); border-radius: 999px; background: color-mix(in oklab, var(--color-accent, #a78bfa) 18%, transparent); color: var(--color-text, #f5f5f7); font: 500 1rem/1.4 'Geist', system-ui, sans-serif; text-decoration: none; isolation: isolate; overflow: hidden; transition: background 180ms cubic-bezier(0.25, 1, 0.5, 1), border-color 180ms cubic-bezier(0.25, 1, 0.5, 1), transform 220ms cubic-bezier(0.25, 1, 0.5, 1); cursor: pointer; } .ds-cta-pill::before { content: ''; position: absolute; inset: 0; background: radial-gradient(160px circle at var(--cta-mx, 50%) var(--cta-my, 50%), var(--color-accent-glow, #a78bfa73), transparent 70%); opacity: 0; transition: opacity 320ms cubic-bezier(0.25, 1, 0.5, 1); z-index: -1; } .ds-cta-pill:hover { background: color-mix(in oklab, var(--color-accent, #a78bfa) 28%, transparent); border-color: color-mix(in oklab, var(--color-accent, #a78bfa) 60%, transparent); } .ds-cta-pill:hover::before { opacity: 1; } .ds-cta-pill:focus-visible { outline: 2px solid var(--color-accent, #a78bfa); outline-offset: 4px; } .ds-cta-pill__arrow { transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-cta-pill:hover .ds-cta-pill__arrow { transform: translateX(4px); }"
+    },
+    {
+      "name": "Eyebrow Chip",
+      "kind": "chip",
+      "refersTo": "eyebrow-chip",
+      "description": "Small label chip above the Hero headline. Pulsating Studio Lavender dot is the only continuous animation in the system.",
+      "html": "<span class=\"ds-eyebrow\"><span class=\"ds-eyebrow__dot\" aria-hidden=\"true\"></span>Now in beta</span>",
+      "css": ".ds-eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border: 1px solid var(--color-border-strong, #f5f5f729); border-radius: 999px; background: color-mix(in oklab, var(--color-surface, #0a0a0c) 80%, var(--color-text, #f5f5f7) 4%); backdrop-filter: blur(8px); color: var(--color-text-muted, #f5f5f79e); font: 500 0.79rem/1.4 'Geist', system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; } .ds-eyebrow__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent, #a78bfa); box-shadow: 0 0 8px var(--color-accent-glow, #a78bfa73); animation: ds-eyebrow-pulse 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; } @keyframes ds-eyebrow-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.7); } } @media (prefers-reduced-motion: reduce) { .ds-eyebrow__dot { animation: none; } }"
+    },
+    {
+      "name": "Nav Link",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Desktop horizontal nav link. The right-to-left underline draw on hover is the signature interaction.",
+      "html": "<a class=\"ds-nav-link\" href=\"#\">Docs</a>",
+      "css": ".ds-nav-link { position: relative; display: inline-block; padding: 0.5rem 0; color: var(--color-text-muted, #f5f5f79e); font: 500 0.79rem/1.4 'Geist', system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; transition: color 180ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-nav-link::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--color-text, #f5f5f7); transform: scaleX(0); transform-origin: right; transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-nav-link:hover, .ds-nav-link[aria-current=\"page\"] { color: var(--color-text, #f5f5f7); } .ds-nav-link:hover::after, .ds-nav-link[aria-current=\"page\"]::after { transform: scaleX(1); transform-origin: left; } .ds-nav-link:focus-visible { outline: 2px solid var(--color-accent, #a78bfa); outline-offset: 4px; border-radius: 4px; }"
+    },
+    {
+      "name": "Mobile Menu Toggle",
+      "kind": "button",
+      "refersTo": "nav-toggle",
+      "description": "Hamburger toggle that morphs to an X when the mobile sheet is open.",
+      "html": "<button type=\"button\" class=\"ds-toggle\" aria-expanded=\"false\" aria-label=\"Open menu\"><span class=\"ds-toggle__icon\" aria-hidden=\"true\"></span></button>",
+      "css": ".ds-toggle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: transparent; border: 1px solid var(--color-border-strong, #f5f5f729); border-radius: 999px; color: var(--color-text, #f5f5f7); cursor: pointer; padding: 0; } .ds-toggle__icon { position: relative; display: inline-block; width: 14px; height: 10px; } .ds-toggle__icon::before, .ds-toggle__icon::after { content: ''; position: absolute; left: 0; width: 100%; height: 1.5px; background: currentColor; border-radius: 1px; transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-toggle__icon::before { top: 1px; } .ds-toggle__icon::after { bottom: 1px; } .ds-toggle[aria-expanded=\"true\"] .ds-toggle__icon::before { transform: translateY(3px) rotate(45deg); } .ds-toggle[aria-expanded=\"true\"] .ds-toggle__icon::after { transform: translateY(-3px) rotate(-45deg); } .ds-toggle:focus-visible { outline: 2px solid var(--color-accent, #a78bfa); outline-offset: 4px; }"
+    },
+    {
+      "name": "Editor Status Pill",
+      "kind": "custom",
+      "refersTo": "status-pill",
+      "description": "Dev-only floating overlay. The single standing shadow in the system, justified by floating-over-content semantics. Status dot color-shifts: idle → saving → saved → error.",
+      "html": "<div class=\"ds-status\"><span class=\"ds-status__dot\" aria-hidden=\"true\"></span><span class=\"ds-status__text\">Edit mode</span></div>",
+      "css": ".ds-status { position: fixed; bottom: 16px; right: 16px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(20, 20, 26, 0.92); border: 1px solid var(--color-border-strong, #f5f5f729); backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%); color: var(--color-text, #f5f5f7); font-family: var(--font-body, 'Geist', system-ui, -apple-system, sans-serif); font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0.02em; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); } .ds-status__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted, #f5f5f79e); box-shadow: 0 0 8px currentColor; transition: background 200ms ease; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Atelier",
+    "overview": "ccms is the dark backdrop of a designer's worktable at night. One light is on, illuminating only what matters. The surfaces are quiet, the type is precise, the motion is deliberate. Every element produced from this atelier carries that signature: restrained at rest, kinetic in moments that earn it. The system rejects the modern SaaS reflex of competing for attention through gradients, decorative cards, and ambient animation. Instead, it commits to one accent, one font, and a single rhythm of motion — and lets each client's tokens flex within that frame.\n\nThe visual language is deliberately monochromatic at the structural level. Color enters as a single named accent (Studio Lavender by default; any brand color in deployment) used sparingly — under 10% of any surface — and amplified by glow rather than flooded into backgrounds. Typography is one variable family (Geist) carrying every role from 0.79rem labels to 6.31rem display. There are no decorative borders, no shadow-laden cards, no gradient backgrounds. Depth comes from tonal layering and motion choreography, not elevation.",
+    "keyCharacteristics": [
+      "Dark surface as a doctrine, not a mode toggle. Atelier Black (#0a0a0c) is the canvas.",
+      "Single accent ≤10% of any surface. The Studio Lavender orb is the page's heartbeat.",
+      "One variable typeface (Geist) doing every job. Hierarchy through size + weight, never decorative type.",
+      "Hairline borders (8% / 16% white over surface). No 1px+ colored stripes, ever.",
+      "Motion lives on cursor, scroll, and entrance — never as ambient texture.",
+      "Tokens-only theming. No element hardcodes a color. Whitelabel happens at ccms.tokens.json, not in component CSS."
+    ],
+    "rules": [
+      { "name": "The One Spotlight Rule", "body": "Studio Lavender appears on no more than 10% of any rendered viewport. If you have to count and you're over, remove instances. The accent is rare on purpose.", "section": "colors" },
+      { "name": "The No Hard Black Rule", "body": "#000 and #fff are forbidden. Every neutral is tinted toward the accent hue at vanishing chroma.", "section": "colors" },
+      { "name": "The No Gradient Fills Rule", "body": "Gradients exist only as radial halos around the accent. They do not appear as backgrounds, button fills, or text clips.", "section": "colors" },
+      { "name": "The One Family Rule", "body": "Geist does every job. The variable weight axis covers all hierarchy needs.", "section": "typography" },
+      { "name": "The No Italic Rule", "body": "Italics are not part of the system. For emphasis, use weight (≥600) or the accent color.", "section": "typography" },
+      { "name": "The 18ch Headline Rule", "body": "Display-sized text caps at max-width: 18ch. Beyond that, lines look like billboards.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "box-shadow is forbidden on rendered elements. Depth comes from tone and motion. Sole exception: the dev-only overlay status pill.", "section": "elevation" },
+      { "name": "The Glow-Not-Shadow Rule", "body": "When an interactive element needs to feel lifted, use a colored halo of the accent — not a darkening shadow. Lift comes from light, not weight.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use Atelier Black (#0a0a0c) as the page surface and Bond White (#f5f5f7) as text. Both have minute chroma toward the accent hue.",
+      "Do keep Studio Lavender (#a78bfa) under 10% of any surface. Count instances if unsure.",
+      "Do use var(--color-*) exclusively. No hardcoded colors anywhere, ever, in any element. Whitelabel theming depends on this.",
+      "Do keep one font family (Geist Variable) doing every job. Hierarchy via size + weight + tracking only.",
+      "Do use 1px Hairline borders (8% white) for dividers and 1px Hairline Heavy (16%) for interactive containers. Maximum border weight is 1px.",
+      "Do use ease-out-expo (cubic-bezier(0.16, 1, 0.3, 1)) as the default easing for entrance animations. Use ease-out-quart for state changes.",
+      "Do honor prefers-reduced-motion: reduce — disable all entrance animations, the eyebrow pulse, and the cursor-tracked orb.",
+      "Do cap display headlines at max-width: 18ch.",
+      "Do use the magnetic CTA effect (translate toward cursor within 120px radius, 0.25× strength).",
+      "Do stagger entrance animations: characters at 18ms intervals, links at 40ms.",
+      "Do use color-mix(in oklab, accent X%, transparent) for tinted accent backgrounds rather than rgba."
+    ],
+    "donts": [
+      "Don't use #000 or #fff anywhere. Tinted neutrals only.",
+      "Don't use background-clip: text with a gradient. Pure solid color, period.",
+      "Don't use border-left or border-right greater than 1px as a colored side stripe.",
+      "Don't decorate with box-shadow on rendered elements. Glow halos via accent-glow only.",
+      "Don't introduce a second font family.",
+      "Don't italicize. Use weight or accent color for emphasis.",
+      "Don't use the accent as a background fill at full opacity, except the mobile menu CTA at the bottom of an open sheet.",
+      "Don't ship the hero-with-3-stats SaaS template.",
+      "Don't ship identical card grids with icon + heading + 2-line description.",
+      "Don't ship trusted-by logo walls.",
+      "Don't ship gradient pill buttons floating on white space.",
+      "Don't write hero copy in the form 'The [adjective] [noun] for [audience].'",
+      "Don't add decorative motion — parallax for parallax's sake, scroll-jacking, micro-interactions on every element.",
+      "Don't use modals as a first-thought UI pattern.",
+      "Don't use em dashes in UI copy. Use commas, colons, semicolons, or periods.",
+      "Don't use emoji as bullets, status indicators, or marketing decoration."
+    ]
+  }
+}

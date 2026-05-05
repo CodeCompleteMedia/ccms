@@ -1,0 +1,6 @@
+{
+  "$schema": "https://ccms.dev/schema/project.json",
+  "componentsPath": "src/components/ccms",
+  "contentPath": "src/content",
+  "islandFramework": "solid"
+}

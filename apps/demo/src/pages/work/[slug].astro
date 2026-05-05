@@ -1,0 +1,126 @@
+---
+import { getCollection } from 'astro:content';
+import Nav from '../../components/ccms/nav/Nav.astro';
+import Cover from '../../components/ccms/featured-work/Cover.astro';
+import type { Project } from '../../components/ccms/featured-work/featured-work.schema';
+import '../../components/ccms/featured-work/featured-work.css';
+import '../../scripts/demo-editor.css';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('projects');
+  return entries.map((entry) => ({
+    params: { slug: entry.id.replace(/\.(md|mdx)$/, '') },
+    props: {
+      project: {
+        ...(entry.data as Project),
+        slug: entry.id.replace(/\.(md|mdx)$/, ''),
+      },
+    },
+  }));
+}
+
+const { project } = Astro.props as { project: Project & { slug: string } };
+const treatments: Array<'grid' | 'monogram' | 'bleed'> = ['grid', 'monogram', 'bleed'];
+const currentTreatment =
+  project.cover.kind === 'typographic' ? project.cover.treatment : null;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{project.title} — ccms</title>
+    <meta name="description" content={project.summary ?? `${project.title} — case study`} />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <Nav entry="site" />
+    <main class="project">
+      <header class="project__header">
+        <a class="project__back" href="/work">← All work</a>
+        <div class="project__header-actions">
+          <button
+            type="button"
+            class="project__pin work__pin"
+            data-ccms-bool={`projects:${project.slug}:alwaysFeature`}
+            data-value={String(project.alwaysFeature)}
+            aria-pressed={project.alwaysFeature}
+            aria-label={project.alwaysFeature ? 'Unfeature this project' : 'Feature this project'}
+          >
+            <span class="work__pin-star" aria-hidden="true">{project.alwaysFeature ? '★' : '☆'}</span>
+            <span class="work__pin-label">{project.alwaysFeature ? 'Featured' : 'Pin'}</span>
+          </button>
+          <button
+            type="button"
+            class="work__delete"
+            data-ccms-delete={project.slug}
+            aria-label="Delete this project"
+          >
+            <span class="work__delete-label">Delete</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="project__cover-wrap">
+        <Cover project={project} size="feature" />
+      </section>
+
+      {currentTreatment && (
+        <div class="project__treatments" role="group" aria-label="Cover treatment">
+          {treatments.map((t) => (
+            <button
+              type="button"
+              class="project__treatment-chip"
+              data-ccms-enum={`projects:${project.slug}:cover.treatment`}
+              data-value={t}
+              aria-pressed={t === currentTreatment}
+            >
+              {t.charAt(0).toUpperCase() + t.slice(1)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <section class="project__body">
+        <span class="project__year" data-ccms-id={`projects:${project.slug}:year`}>{project.year}</span>
+        <h1 class="project__title" data-ccms-id={`projects:${project.slug}:title`}>{project.title}</h1>
+        {project.summary && (
+          <p class="project__summary" data-ccms-id={`projects:${project.slug}:summary`}>
+            {project.summary}
+          </p>
+        )}
+        <div class="project__roles">
+          {project.roles.map((role, i) => (
+            <>
+              {i > 0 && <span class="project__roles-sep" aria-hidden="true">·</span>}
+              <span data-ccms-id={`projects:${project.slug}:roles.${i}`}>{role}</span>
+            </>
+          ))}
+        </div>
+      </section>
+    </main>
+
+    <style is:global>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--color-surface);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      html { color-scheme: dark; }
+    </style>
+
+    <script>
+      import '../../scripts/demo-editor';
+    </script>
+  </body>
+</html>

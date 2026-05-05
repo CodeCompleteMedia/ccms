@@ -1,0 +1,413 @@
+/* ccms · featured-work
+ * Asymmetric editorial grid: one large feature + two stacked siblings.
+ * Token-only colors. Mobile reflows to a single column.
+ *
+ * Motion doctrine: cards fade-up on intersection (staggered 80ms). Hover
+ * fades the cover and draws the title underline; no scaling, no decoration.
+ */
+
+.ccms-featured {
+  position: relative;
+  padding: var(--space-12) var(--space-6);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.ccms-featured__inner {
+  width: min(100%, 76rem);
+  margin: 0 auto;
+}
+
+.ccms-featured__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-8);
+  max-width: 32ch;
+}
+
+.ccms-featured__eyebrow {
+  font-size: var(--size-step--1);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ccms-featured__title {
+  margin: 0;
+  font-size: var(--size-step-3);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  max-width: 22ch;
+}
+
+/* Grid: 7fr / 5fr on desktop; single column on mobile. */
+.ccms-featured__grid {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: var(--space-6);
+  align-items: stretch;
+}
+
+.ccms-featured__siblings {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .ccms-featured__grid {
+    grid-template-columns: 1fr;
+  }
+  .ccms-featured__siblings {
+    grid-template-rows: auto auto;
+  }
+}
+
+/* Card */
+.ccms-featured__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--color-text);
+  text-decoration: none;
+  isolation: isolate;
+}
+
+.ccms-featured__card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+/* Cover wrapper holds aspect ratio + the "View case →" pill. */
+.ccms-featured__cover-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ccms-featured__cover-wrap--feature {
+  aspect-ratio: 3 / 4;
+}
+
+.ccms-featured__cover-wrap--sibling {
+  aspect-ratio: 4 / 3;
+}
+
+@media (max-width: 720px) {
+  .ccms-featured__cover-wrap--feature,
+  .ccms-featured__cover-wrap--sibling {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+.ccms-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-out-quart);
+}
+
+.ccms-featured__card:hover .ccms-cover,
+.ccms-featured__card:focus-visible .ccms-cover {
+  opacity: 0.92;
+}
+
+/* "View case →" pill — appears top-right of the cover on hover/focus. */
+.ccms-featured__view-pill {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in oklab, var(--color-accent) 50%, transparent);
+  background: color-mix(in oklab, var(--color-surface) 80%, var(--color-accent) 16%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--color-text);
+  font-size: var(--size-step--1);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-out-quart),
+    transform var(--motion-duration-fast) var(--motion-ease-out-quart);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ccms-featured__card:hover .ccms-featured__view-pill,
+.ccms-featured__card:focus-visible .ccms-featured__view-pill {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ccms-featured__view-pill-arrow {
+  display: inline-block;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out-quart);
+}
+
+.ccms-featured__card:hover .ccms-featured__view-pill-arrow {
+  transform: translateX(2px);
+}
+
+/* Meta row: year · role · role */
+.ccms-featured__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--size-step--1);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ccms-featured__meta-sep {
+  color: var(--color-text-muted);
+  opacity: 0.5;
+}
+
+/* Title with right-to-left underline draw on hover */
+.ccms-featured__card-title {
+  position: relative;
+  display: inline;
+  margin: 0;
+  font-size: var(--size-step-1);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+}
+
+.ccms-featured__card-title-text {
+  position: relative;
+  display: inline;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size var(--motion-duration-base) var(--motion-ease-out-expo);
+  padding-bottom: 2px;
+}
+
+.ccms-featured__card:hover .ccms-featured__card-title-text,
+.ccms-featured__card:focus-visible .ccms-featured__card-title-text {
+  background-size: 100% 1px;
+}
+
+.ccms-featured__summary {
+  margin: 0;
+  font-size: var(--size-step-0);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  max-width: 48ch;
+}
+
+/* View-all link — right-aligned beneath the grid. */
+.ccms-featured__view-all-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-8);
+}
+
+.ccms-featured__view-all {
+  position: relative;
+  display: inline-block;
+  padding: var(--space-2) 0;
+  font-size: var(--size-step-0);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.ccms-featured__view-all::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-text);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+
+.ccms-featured__view-all:hover::after,
+.ccms-featured__view-all:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.ccms-featured__view-all:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.ccms-featured__view-all-arrow {
+  display: inline-block;
+  margin-left: var(--space-1);
+  transition: transform var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+
+.ccms-featured__view-all:hover .ccms-featured__view-all-arrow {
+  transform: translateX(4px);
+}
+
+/* ---------------------------------------------------------------------- */
+/*  Cover treatments                                                       */
+/* ---------------------------------------------------------------------- */
+
+.ccms-cover--image {
+  background: color-mix(in oklab, var(--color-surface) 92%, var(--color-text) 4%);
+}
+
+.ccms-cover--image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Shared base for typographic covers.
+ * container-type: inline-size makes the cover its own query container, so the
+ * typography inside scales with the cover's actual width — not the viewport.
+ * This keeps a 14rem-wide /work thumbnail and a 30rem-wide home feature cover
+ * each looking proportionally correct. */
+.ccms-cover--grid,
+.ccms-cover--monogram,
+.ccms-cover--bleed {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  font-family: var(--font-display);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  background: color-mix(in oklab, var(--color-surface) 92%, var(--color-text) 3%);
+}
+
+/* Treatment: grid — 5 corner labels + centered title */
+.ccms-cover--grid {
+  padding: clamp(0.6rem, 4cqi, var(--space-5));
+}
+
+.ccms-cover--grid .ccms-cover__corner {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: clamp(0.55rem, 2.4cqi, 0.85rem);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.ccms-cover--grid .ccms-cover__corner--tl { top: clamp(0.6rem, 4cqi, var(--space-5)); left: clamp(0.6rem, 4cqi, var(--space-5)); }
+.ccms-cover--grid .ccms-cover__corner--tr { top: clamp(0.6rem, 4cqi, var(--space-5)); right: clamp(0.6rem, 4cqi, var(--space-5)); }
+.ccms-cover--grid .ccms-cover__corner--bl { bottom: clamp(0.6rem, 4cqi, var(--space-5)); left: clamp(0.6rem, 4cqi, var(--space-5)); }
+.ccms-cover--grid .ccms-cover__corner--br { bottom: clamp(0.6rem, 4cqi, var(--space-5)); right: clamp(0.6rem, 4cqi, var(--space-5)); }
+
+.ccms-cover--grid .ccms-cover__rule {
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: var(--color-border-strong);
+}
+
+.ccms-cover--grid .ccms-cover__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 16cqi, var(--space-12)) clamp(0.6rem, 4cqi, var(--space-5));
+  font-size: clamp(0.95rem, 9cqi, 3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Treatment: monogram — single huge initial + small wordmark bottom-left */
+.ccms-cover--monogram {
+  display: grid;
+  place-items: center;
+  padding: clamp(0.6rem, 4cqi, var(--space-5));
+  background: color-mix(in oklab, var(--color-surface) 88%, var(--color-text) 5%);
+}
+
+.ccms-cover--monogram .ccms-cover__monogram {
+  font-size: clamp(3rem, 32cqi, 11rem);
+  font-weight: 300;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: var(--color-text);
+}
+
+.ccms-cover--monogram .ccms-cover__wordmark {
+  position: absolute;
+  bottom: clamp(0.6rem, 4cqi, var(--space-5));
+  left: clamp(0.6rem, 4cqi, var(--space-5));
+  font-size: clamp(0.55rem, 2.4cqi, 0.85rem);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Treatment: bleed — title set bold at top, meta at bottom; tinted background */
+.ccms-cover--bleed {
+  background: color-mix(in oklab, var(--color-surface) 78%, var(--color-accent) 12%);
+  border-color: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  padding: clamp(0.6rem, 4cqi, var(--space-5));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ccms-cover--bleed .ccms-cover__bleed-title {
+  font-size: clamp(0.95rem, 9cqi, 3rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  text-wrap: balance;
+  max-width: 12ch;
+}
+
+.ccms-cover--bleed .ccms-cover__bleed-meta {
+  font-size: clamp(0.55rem, 2.4cqi, 0.85rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .ccms-featured__view-pill,
+  .ccms-featured__card-title-text,
+  .ccms-featured__view-all::after,
+  .ccms-cover {
+    transition: none;
+  }
+}

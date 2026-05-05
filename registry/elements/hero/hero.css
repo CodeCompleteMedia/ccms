@@ -1,0 +1,200 @@
+/* ccms · hero
+ * All visual properties read from tokens (var(--…)). Never hardcode.
+ * Targets: zero CLS, sub-4kb gzip, no JS dependency for static render.
+ *
+ * Motion doctrine: ONE heartbeat. The cursor-tracked orb is the only continuous
+ * animation in this element. Everything else enters once and rests.
+ */
+
+.ccms-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: var(--space-12) var(--space-6);
+  overflow: clip;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Cursor-tracked orb — the heartbeat. (controlled via CSS vars --mx, --my by motion script). */
+.ccms-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 35%),
+    var(--color-accent-glow),
+    transparent 60%
+  );
+  opacity: 0.7;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-out-expo);
+}
+
+.ccms-hero__inner {
+  position: relative;
+  width: min(100%, 72rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-6);
+}
+
+/* Eyebrow — static dot. The pulse came off (no continuous animation here). */
+.ccms-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: color-mix(in oklab, var(--color-surface) 80%, var(--color-text) 4%);
+  backdrop-filter: blur(8px);
+}
+
+.ccms-hero__eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 8px var(--color-accent-glow);
+}
+
+/* Headline — single fade+rise entrance. No per-character stagger. */
+.ccms-hero__headline {
+  margin: 0;
+  font-size: var(--size-step-6);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 18ch;
+  color: var(--color-text);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: ccms-hero-rise var(--motion-duration-slow) var(--motion-ease-out-expo) forwards;
+  animation-delay: 80ms;
+}
+
+@keyframes ccms-hero-rise {
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Subhead */
+.ccms-hero__subhead {
+  margin: 0;
+  font-size: var(--size-step-1);
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  max-width: 42ch;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: ccms-hero-rise var(--motion-duration-slow) var(--motion-ease-out-expo) forwards;
+  animation-delay: 240ms;
+}
+
+/* CTA */
+.ccms-hero__cta {
+  --cta-shift-x: 0px;
+  --cta-shift-y: 0px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.95rem 1.6rem;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-step-0);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transform: translate3d(var(--cta-shift-x), var(--cta-shift-y), 0);
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-out-quart),
+    border-color var(--motion-duration-fast) var(--motion-ease-out-quart),
+    transform 220ms var(--motion-ease-out-quart);
+  opacity: 0;
+  animation: ccms-hero-rise var(--motion-duration-slow) var(--motion-ease-out-expo) forwards;
+  animation-delay: 400ms;
+  isolation: isolate;
+}
+
+.ccms-hero__cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    160px circle at var(--cta-mx, 50%) var(--cta-my, 50%),
+    var(--color-accent-glow),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity var(--motion-duration-base) var(--motion-ease-out-quart);
+  z-index: -1;
+}
+
+.ccms-hero__cta:hover {
+  background: color-mix(in oklab, var(--color-accent) 28%, transparent);
+  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+}
+
+.ccms-hero__cta:hover::before {
+  opacity: 1;
+}
+
+.ccms-hero__cta:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.ccms-hero__cta-arrow {
+  display: inline-block;
+  transition: transform var(--motion-duration-base) var(--motion-ease-out-expo);
+}
+
+.ccms-hero__cta:hover .ccms-hero__cta-arrow {
+  transform: translateX(4px);
+}
+
+/* Editable mode highlight (overlay sets data-ccms-edit on body). */
+[data-ccms-edit] .ccms-hero [data-ccms-id] {
+  cursor: text;
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  transition: outline-color 120ms ease;
+}
+
+[data-ccms-edit] .ccms-hero [data-ccms-id]:hover {
+  outline-color: var(--color-accent);
+}
+
+/* Reduced motion — disable all entrance animations. The cursor orb stops tracking too. */
+@media (prefers-reduced-motion: reduce) {
+  .ccms-hero__headline,
+  .ccms-hero__subhead,
+  .ccms-hero__cta {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .ccms-hero::before {
+    transition: none;
+  }
+}

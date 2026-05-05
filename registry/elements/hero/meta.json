@@ -1,0 +1,55 @@
+{
+  "name": "hero",
+  "version": "0.1.0",
+  "description": "Cinematic hero with cursor-tracked gradient orb, character-stagger headline, and magnetic CTA. Zero framework runtime; ~1.5kb of JS for choreography.",
+  "category": "section",
+  "framework": "astro",
+  "islands": [],
+  "dependencies": {
+    "npm": {},
+    "registry": [],
+    "astroIntegrations": []
+  },
+  "files": [
+    { "path": "Hero.astro", "type": "component" },
+    { "path": "hero.css", "type": "style" },
+    { "path": "hero-motion.ts", "type": "script" },
+    {
+      "path": "hero.schema.ts",
+      "type": "schema",
+      "mergeInto": "src/content/config.ts",
+      "exportName": "heroCollection"
+    }
+  ],
+  "content": {
+    "collection": "hero",
+    "sample": "samples/hero.md",
+    "sampleId": "home"
+  },
+  "tokens": [
+    "color.surface",
+    "color.text",
+    "color.text-muted",
+    "color.accent",
+    "color.accent-glow",
+    "color.border",
+    "color.border-strong",
+    "font.display",
+    "size.step--1",
+    "size.step-0",
+    "size.step-1",
+    "size.step-6",
+    "space.2",
+    "space.3",
+    "space.4",
+    "space.6",
+    "space.12",
+    "radius.pill",
+    "motion.ease-out-expo",
+    "motion.ease-out-quart",
+    "motion.ease-in-out",
+    "motion.duration-fast",
+    "motion.duration-base",
+    "motion.duration-slow"
+  ]
+}

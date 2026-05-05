@@ -1,0 +1,172 @@
+---
+import { getCollection } from 'astro:content';
+import Nav from '../../components/ccms/nav/Nav.astro';
+import Cover from '../../components/ccms/featured-work/Cover.astro';
+import type { Project } from '../../components/ccms/featured-work/featured-work.schema';
+import '../../components/ccms/featured-work/featured-work.css';
+import '../../scripts/demo-editor.css';
+
+const entries = await getCollection('projects');
+const projects = entries
+  .map((e) => ({
+    ...(e.data as Project),
+    slug: e.id.replace(/\.(md|mdx)$/, ''),
+  }))
+  .sort((a, b) => {
+    if (a.alwaysFeature !== b.alwaysFeature) return a.alwaysFeature ? -1 : 1;
+    return b.year - a.year;
+  });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Work — ccms</title>
+    <meta name="description" content="All projects shipped with ccms." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <Nav entry="site" />
+    <main class="work">
+      <header class="work__header">
+        <a class="work__back" href="/">← Back</a>
+        <div class="work__title-row">
+          <div>
+            <span class="work__eyebrow">Work · {projects.length} {projects.length === 1 ? 'project' : 'projects'}</span>
+            <h1 class="work__title">All work.</h1>
+          </div>
+          <button type="button" class="work__add" data-action="add-project">
+            <span aria-hidden="true">+</span>
+            <span>Add project</span>
+          </button>
+        </div>
+      </header>
+
+      <ol class="work__list" data-projects-list>
+        {projects.map((p) => (
+          <li class="work__row" data-project-slug={p.slug}>
+            <a class="work__row-cover" href={`/work/${p.slug}`} aria-label={`View ${p.title}`}>
+              <div class="work__row-cover-frame">
+                <Cover project={p} size="sibling" />
+              </div>
+            </a>
+            <div class="work__row-meta">
+              <span class="work__row-year" data-ccms-id={`projects:${p.slug}:year`}>{p.year}</span>
+              <h2 class="work__row-title">
+                <a href={`/work/${p.slug}`}>
+                  <span data-ccms-id={`projects:${p.slug}:title`}>{p.title}</span>
+                </a>
+              </h2>
+              {p.summary && (
+                <p class="work__row-summary" data-ccms-id={`projects:${p.slug}:summary`}>
+                  {p.summary}
+                </p>
+              )}
+              <span class="work__row-roles">
+                {p.roles.map((role, i) => (
+                  <>
+                    {i > 0 && <span class="work__row-roles-sep" aria-hidden="true">·</span>}
+                    <span data-ccms-id={`projects:${p.slug}:roles.${i}`}>{role}</span>
+                  </>
+                ))}
+              </span>
+            </div>
+            <div class="work__row-actions">
+              <button
+                type="button"
+                class="work__pin"
+                data-ccms-bool={`projects:${p.slug}:alwaysFeature`}
+                data-value={String(p.alwaysFeature)}
+                aria-pressed={p.alwaysFeature}
+                aria-label={p.alwaysFeature ? `Unfeature ${p.title}` : `Feature ${p.title}`}
+              >
+                <span class="work__pin-star" aria-hidden="true">{p.alwaysFeature ? '★' : '☆'}</span>
+                <span class="work__pin-label">{p.alwaysFeature ? 'Featured' : 'Pin'}</span>
+              </button>
+              <button
+                type="button"
+                class="work__delete"
+                data-ccms-delete={p.slug}
+                aria-label={`Delete ${p.title}`}
+              >
+                <span class="work__delete-label">Delete</span>
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <template id="work-row-template">
+        <li class="work__row" data-project-slug="">
+          <a class="work__row-cover" href="/work" aria-label="View project">
+            <div class="work__row-cover-frame">
+              <div class="ccms-cover ccms-cover--grid ccms-cover--sibling" aria-hidden="true">
+                <span class="ccms-cover__corner ccms-cover__corner--tl"></span>
+                <span class="ccms-cover__corner ccms-cover__corner--tr"></span>
+                <span class="ccms-cover__center"></span>
+                <span class="ccms-cover__corner ccms-cover__corner--bl">
+                  <span class="ccms-cover__rule" aria-hidden="true"></span>
+                  <span data-bind="year"></span>
+                </span>
+                <span class="ccms-cover__corner ccms-cover__corner--br"></span>
+              </div>
+            </div>
+          </a>
+          <div class="work__row-meta">
+            <span class="work__row-year" data-bind="year"></span>
+            <h2 class="work__row-title">
+              <a href="/work">
+                <span data-bind="title"></span>
+              </a>
+            </h2>
+            <p class="work__row-summary" data-bind="summary"></p>
+            <span class="work__row-roles" data-bind="roles"></span>
+          </div>
+          <div class="work__row-actions">
+            <button
+              type="button"
+              class="work__pin"
+              data-value="false"
+              aria-pressed="false"
+              aria-label="Pin"
+            >
+              <span class="work__pin-star" aria-hidden="true">☆</span>
+              <span class="work__pin-label">Pin</span>
+            </button>
+            <button
+              type="button"
+              class="work__delete"
+              aria-label="Delete"
+            >
+              <span class="work__delete-label">Delete</span>
+            </button>
+          </div>
+        </li>
+      </template>
+    </main>
+
+    <style is:global>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--color-surface);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      html { color-scheme: dark; }
+    </style>
+
+    <script>
+      import '../../scripts/demo-editor';
+    </script>
+  </body>
+</html>

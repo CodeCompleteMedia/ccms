@@ -1,0 +1,82 @@
+---
+/**
+ * ccms · Nav
+ *
+ * Sticky top bar with desktop link row + mobile sheet. Render is fully static —
+ * the only client JS is a tiny scroll listener and a Solid island for the mobile
+ * toggle. Total client JS for this element: ~3kb gzip.
+ */
+import './nav.css';
+import MobileMenu from './MobileMenu';
+import type { NavData } from './nav.schema';
+
+interface Props {
+  /** Content collection ID (e.g. "site"). Defaults to "site". */
+  entry?: string;
+  /** Inline data, skips content lookup. */
+  data?: NavData;
+}
+
+const { entry = 'site', data: inlineData } = Astro.props;
+
+let data: NavData;
+if (inlineData) {
+  data = inlineData;
+} else {
+  const { useContent } = await import('@ccms/core');
+  const result = await useContent<NavData>('nav', entry);
+  data = result.data;
+}
+
+const collectionId = `nav:${entry}`;
+---
+
+<nav class="ccms-nav" aria-label="Primary" data-scrolled="0">
+  <a class="ccms-nav__brand" href={data.brand.href}>
+    <span class="ccms-nav__brand-mark" aria-hidden="true"></span>
+    <span data-ccms-id={`${collectionId}:brand.label`}>{data.brand.label}</span>
+  </a>
+
+  <ul class="ccms-nav__links">
+    {data.links.map((link, i) => (
+      <li>
+        <a
+          class="ccms-nav__link"
+          href={link.href}
+          data-ccms-id={`${collectionId}:links.${i}.label`}
+        >{link.label}</a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="ccms-nav__right">
+    {data.cta && (
+      <a class="ccms-nav__cta" href={data.cta.href}>
+        <span data-ccms-id={`${collectionId}:cta.label`}>{data.cta.label}</span>
+      </a>
+    )}
+    <MobileMenu client:load />
+  </div>
+</nav>
+
+<!-- Mobile sheet — server-rendered for instant first paint, fade-in via CSS state -->
+<div class="ccms-nav__sheet" role="dialog" aria-modal="true" aria-label="Menu">
+  <ul class="ccms-nav__sheet-links">
+    {data.links.map((link, i) => (
+      <li style={`--ccms-nav-link-i: ${i}`}>
+        <a
+          class="ccms-nav__sheet-link"
+          href={link.href}
+          data-ccms-id={`${collectionId}:links.${i}.label`}
+        >{link.label}</a>
+      </li>
+    ))}
+  </ul>
+  {data.cta && (
+    <a class="ccms-nav__sheet-cta" href={data.cta.href}>{data.cta.label}</a>
+  )}
+</div>
+
+<script>
+  import './scroll-listener';
+</script>

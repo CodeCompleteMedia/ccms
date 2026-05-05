@@ -1,0 +1,17 @@
+node_modules
+dist
+.astro
+.turbo
+.cache
+.DS_Store
+.env
+.env.local
+.env.*.local
+*.log
+.vite
+.pnpm-store
+coverage
+
+# SST v3
+.sst
+sst-env.d.ts

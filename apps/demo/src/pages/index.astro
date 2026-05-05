@@ -1,0 +1,52 @@
+---
+import Nav from '../components/ccms/nav/Nav.astro';
+import Hero from '../components/ccms/hero/Hero.astro';
+import FeaturedWork from '../components/ccms/featured-work/FeaturedWork.astro';
+import '../scripts/demo-editor.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ccms demo</title>
+    <meta name="description" content="ccms — lightweight whitelabel CMS." />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <Nav entry="site" />
+    <main>
+      <Hero entry="home" />
+      <FeaturedWork entry="home" />
+    </main>
+    <script>
+      import '../scripts/demo-editor';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-body);
+  }
+  html {
+    color-scheme: dark;
+  }
+</style>

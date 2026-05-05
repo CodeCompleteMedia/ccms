@@ -1,0 +1,41 @@
+{
+  "name": "@ccms/core",
+  "version": "0.0.1",
+  "description": "Core types and ContentSource interface for ccms.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sources/collections": {
+      "types": "./dist/sources/collections.d.ts",
+      "import": "./dist/sources/collections.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js"
+    }
+  },
+  "files": ["dist", "src"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "astro": "^5.0.0",
+    "zod": "^3.23.0"
+  },
+  "dependencies": {
+    "gray-matter": "^4.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "astro": "^5.1.0",
+    "typescript": "^5.7.2",
+    "zod": "^3.24.1"
+  }
+}

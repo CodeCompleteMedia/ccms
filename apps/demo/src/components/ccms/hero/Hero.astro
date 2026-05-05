@@ -1,0 +1,68 @@
+---
+/**
+ * ccms · Hero
+ *
+ * Above-the-fold hero. Reads from a content collection. Static markup; one tiny
+ * client script tracks cursor parallax and the magnetic CTA. Total page JS for
+ * this element: ~1.5kb gzip.
+ *
+ * Motion doctrine: ONE heartbeat (the cursor-tracked orb). Headline / subhead /
+ * CTA each rise in once and rest. No character stagger, no decorative pulse.
+ */
+import './hero.css';
+import type { HeroData } from './hero.schema';
+
+interface Props {
+  /** Content collection ID (e.g. "home"). Defaults to "home". */
+  entry?: string;
+  /** Optional inline data (skips content lookup — useful for stories/previews). */
+  data?: HeroData;
+}
+
+const { entry = 'home', data: inlineData } = Astro.props;
+
+let data: HeroData;
+if (inlineData) {
+  data = inlineData;
+} else {
+  const { useContent } = await import('@ccms/core');
+  const result = await useContent<HeroData>('hero', entry);
+  data = result.data;
+}
+
+const collectionId = `hero:${entry}`;
+---
+
+<section class="ccms-hero" aria-labelledby={`${collectionId}-headline`}>
+  <div class="ccms-hero__inner">
+    {data.eyebrow && (
+      <span class="ccms-hero__eyebrow" data-ccms-id={`${collectionId}:eyebrow`}>
+        {data.eyebrow}
+      </span>
+    )}
+    <h1
+      class="ccms-hero__headline"
+      id={`${collectionId}-headline`}
+      data-ccms-id={`${collectionId}:headline`}
+    >{data.headline}</h1>
+    {data.subhead && (
+      <p class="ccms-hero__subhead" data-ccms-id={`${collectionId}:subhead`}>
+        {data.subhead}
+      </p>
+    )}
+    {data.cta && (
+      <a
+        class="ccms-hero__cta"
+        href={data.cta.href}
+        data-ccms-link-href={`${collectionId}:cta.href`}
+      >
+        <span data-ccms-id={`${collectionId}:cta.label`}>{data.cta.label}</span>
+        <span class="ccms-hero__cta-arrow" aria-hidden="true">→</span>
+      </a>
+    )}
+  </div>
+</section>
+
+<script>
+  import './hero-motion';
+</script>

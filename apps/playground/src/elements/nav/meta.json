@@ -1,0 +1,56 @@
+{
+  "name": "nav",
+  "version": "0.1.0",
+  "description": "Sticky top bar with desktop link row, animated underlines, and a Solid-island mobile menu. Renders statically; ~3kb of client JS for state + scroll.",
+  "category": "global",
+  "framework": "astro",
+  "islands": ["solid"],
+  "dependencies": {
+    "npm": {
+      "@astrojs/solid-js": "^5.0.0",
+      "solid-js": "^1.9.3"
+    },
+    "registry": [],
+    "astroIntegrations": ["@astrojs/solid-js"]
+  },
+  "files": [
+    { "path": "Nav.astro", "type": "component" },
+    { "path": "nav.css", "type": "style" },
+    { "path": "scroll-listener.ts", "type": "script" },
+    { "path": "MobileMenu.tsx", "type": "script" },
+    {
+      "path": "nav.schema.ts",
+      "type": "schema",
+      "mergeInto": "src/content/config.ts",
+      "exportName": "navCollection"
+    }
+  ],
+  "content": {
+    "collection": "nav",
+    "sample": "samples/nav.md",
+    "sampleId": "site"
+  },
+  "tokens": [
+    "color.surface",
+    "color.text",
+    "color.text-muted",
+    "color.accent",
+    "color.accent-glow",
+    "color.border",
+    "color.border-strong",
+    "font.body",
+    "size.step--1",
+    "size.step-0",
+    "size.step-2",
+    "space.2",
+    "space.3",
+    "space.5",
+    "space.6",
+    "space.12",
+    "radius.pill",
+    "motion.ease-out-expo",
+    "motion.ease-out-quart",
+    "motion.duration-fast",
+    "motion.duration-base"
+  ]
+}

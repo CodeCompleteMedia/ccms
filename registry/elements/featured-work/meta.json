@@ -1,0 +1,63 @@
+{
+  "name": "featured-work",
+  "version": "0.1.0",
+  "description": "Asymmetric editorial grid showing selected projects: one large feature plus two stacked siblings. Typographic covers (3 treatments) double as defaults until real cover imagery is supplied.",
+  "category": "section",
+  "framework": "astro",
+  "islands": [],
+  "dependencies": {
+    "npm": {},
+    "registry": [],
+    "astroIntegrations": []
+  },
+  "files": [
+    { "path": "FeaturedWork.astro", "type": "component" },
+    { "path": "Cover.astro", "type": "component" },
+    { "path": "featured-work.css", "type": "style" },
+    {
+      "path": "featured-work.schema.ts",
+      "type": "schema",
+      "mergeInto": "src/content/config.ts",
+      "exportName": "featuredWorkCollection",
+      "collection": "featured-work"
+    },
+    {
+      "path": "featured-work.schema.ts",
+      "type": "schema",
+      "mergeInto": "src/content/config.ts",
+      "exportName": "projectsCollection",
+      "collection": "projects"
+    }
+  ],
+  "content": {
+    "collection": "featured-work",
+    "sample": "samples/featured.md",
+    "sampleId": "home"
+  },
+  "tokens": [
+    "color.surface",
+    "color.text",
+    "color.text-muted",
+    "color.accent",
+    "color.border",
+    "color.border-strong",
+    "font.body",
+    "font.display",
+    "size.step--1",
+    "size.step-0",
+    "size.step-1",
+    "size.step-3",
+    "space.1",
+    "space.2",
+    "space.3",
+    "space.5",
+    "space.6",
+    "space.8",
+    "space.12",
+    "radius.pill",
+    "motion.ease-out-expo",
+    "motion.ease-out-quart",
+    "motion.duration-fast",
+    "motion.duration-base"
+  ]
+}

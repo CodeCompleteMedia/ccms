@@ -1,0 +1,106 @@
+---
+import Nav from '../../components/ccms/nav/Nav.astro';
+import '../../components/ccms/featured-work/featured-work.css';
+import '../../scripts/demo-editor.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Draft — ccms</title>
+    <meta name="description" content="An unpublished draft project." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <Nav entry="site" />
+    <main class="project" data-draft-detail hidden>
+      <header class="project__header">
+        <a class="project__back" href="/work">← All work</a>
+        <div class="project__header-actions">
+          <button
+            type="button"
+            class="project__pin work__pin"
+            data-draft-bind="pin"
+            data-value="false"
+            aria-pressed="false"
+            aria-label="Pin"
+          >
+            <span class="work__pin-star" aria-hidden="true">☆</span>
+            <span class="work__pin-label">Pin</span>
+          </button>
+          <button
+            type="button"
+            class="work__delete"
+            data-draft-bind="delete"
+            aria-label="Delete this project"
+          >
+            <span class="work__delete-label">Delete</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="project__cover-wrap" data-draft-bind="cover-wrap"></section>
+
+      <div class="project__treatments" role="group" aria-label="Cover treatment" data-draft-bind="treatments">
+        <button type="button" class="project__treatment-chip" data-draft-bind-treatment="grid" aria-pressed="true">Grid</button>
+        <button type="button" class="project__treatment-chip" data-draft-bind-treatment="monogram" aria-pressed="false">Monogram</button>
+        <button type="button" class="project__treatment-chip" data-draft-bind-treatment="bleed" aria-pressed="false">Bleed</button>
+      </div>
+
+      <section class="project__body">
+        <span class="project__year" data-draft-bind="year"></span>
+        <h1 class="project__title" data-draft-bind="title"></h1>
+        <p class="project__summary" data-draft-bind="summary"></p>
+        <div class="project__roles" data-draft-bind="roles"></div>
+      </section>
+    </main>
+
+    <main class="draft-empty" data-draft-empty hidden>
+      <a class="project__back" href="/work">← All work</a>
+      <p class="draft-empty__msg">Draft not found. It may have been reset, or this URL was opened in a different browser.</p>
+    </main>
+
+    <style is:global>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--color-surface);
+        color: var(--color-text);
+        font-family: var(--font-body);
+      }
+      html { color-scheme: dark; }
+    </style>
+
+    <style>
+      .draft-empty {
+        max-width: 64rem;
+        margin: 0 auto;
+        padding: var(--space-12) var(--space-6);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+      }
+      .draft-empty__msg {
+        margin: 0;
+        font-size: var(--size-step-1);
+        line-height: 1.5;
+        color: var(--color-text-muted);
+        max-width: 56ch;
+      }
+    </style>
+
+    <script>
+      import '../../scripts/demo-editor';
+    </script>
+  </body>
+</html>
