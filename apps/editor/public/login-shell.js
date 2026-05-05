@@ -134,7 +134,7 @@ function renderSignedIn(accessToken) {
   out.className = "secondary";
   out.textContent = "Sign out";
   out.onclick = () => {
-    Object.values(STORAGE_KEYS).forEach((k) => sessionStorage.removeItem(k));
+    for (const k of Object.values(STORAGE_KEYS)) sessionStorage.removeItem(k);
     window.location.reload();
   };
   app.appendChild(out);

@@ -17,3 +17,6 @@ export type { EditableRef } from './editable.js';
 export { z, defineElementSchema } from './schema.js';
 export { createCollectionsSource } from './sources/collections.js';
 export type { CollectionsSourceOptions } from './sources/collections.js';
+// Note: dynamoSource is NOT re-exported here. Import from
+// `@ccms/core/sources/dynamo` directly so consumers that don't use DDB
+// don't pull the AWS SDK into their bundle (the SDK is an optional peer).

@@ -12,8 +12,10 @@
     "build:registry": "node scripts/build-registry.mjs",
     "format": "biome format --write .",
     "lint": "biome lint .",
+    "lint:imports": "bash scripts/check-no-raw-ddb.sh",
     "check": "biome check .",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --filter='./packages/*' test",
     "release": "pnpm build && changeset publish"
   },
   "devDependencies": {

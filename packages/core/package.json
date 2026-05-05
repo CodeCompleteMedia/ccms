@@ -10,9 +10,17 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./content-source": {
+      "types": "./dist/content-source.d.ts",
+      "import": "./dist/content-source.js"
+    },
     "./sources/collections": {
       "types": "./dist/sources/collections.d.ts",
       "import": "./dist/sources/collections.js"
+    },
+    "./sources/dynamo": {
+      "types": "./dist/sources/dynamo.d.ts",
+      "import": "./dist/sources/dynamo.js"
     },
     "./schema": {
       "types": "./dist/schema.d.ts",
@@ -28,15 +36,25 @@
     "test:watch": "vitest"
   },
   "peerDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0",
     "astro": "^5.0.0",
     "zod": "^3.23.0"
+  },
+  "peerDependenciesMeta": {
+    "@aws-sdk/client-dynamodb": { "optional": true },
+    "@aws-sdk/lib-dynamodb": { "optional": true },
+    "astro": { "optional": true }
   },
   "dependencies": {
     "gray-matter": "^4.0.3"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0",
     "@types/node": "^22.10.5",
     "astro": "^5.1.0",
+    "aws-sdk-client-mock": "^4.0.0",
     "typescript": "^5.7.2",
     "vitest": "^3.0.0",
     "zod": "^3.24.1"
