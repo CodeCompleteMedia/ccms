@@ -1,3 +1,4 @@
+import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
 import { createDynamoSource } from '@ccms/core/sources/dynamo';
 import {
   EntryAlreadyExistsError,
@@ -73,6 +74,12 @@ export const handler = async (event: Event): Promise<Result> => {
     if (!tenantId) return error(400, 'missing X-CCMS-Tenant header');
     const allowed = parseTenantsClaim(claims.tenants);
     if (!allowed.includes(tenantId)) return error(403, 'tenant_forbidden');
+
+    const publishMatch = path.match(/^\/content\/(.+)\/publish$/);
+    if (publishMatch && method === 'POST') {
+      const slug = decodeURIComponent(publishMatch[1]!);
+      return handlePublishContent(tenantId, slug);
+    }
 
     const slugMatch = path.match(/^\/content\/(.+)$/);
     if (slugMatch) {
@@ -163,6 +170,60 @@ async function handleDeleteContent(
     if (e instanceof EntryNotFoundError) return error(404, 'not_found');
     throw e;
   }
+}
+
+async function handlePublishContent(tenantId: string, slug: string): Promise<Result> {
+  const source = sourceFactory(tenantId, 'readwrite');
+  // Mark the entry as published. Fail-fast if it doesn't exist.
+  try {
+    await source.update<{ status: string; published_at: string }>('pages', slug, {
+      status: 'published',
+      published_at: new Date().toISOString(),
+    });
+  } catch (e) {
+    if (e instanceof EntryNotFoundError) return error(404, 'not_found');
+    throw e;
+  }
+
+  // Invalidate the affected paths on the data-plane distribution. If the
+  // distribution id env var isn't set (e.g. in tests), the invalidation is
+  // skipped — publish still succeeds in DDB and the next cache miss will
+  // pick up the change after `max-age=60` regardless.
+  const distId = process.env.CCMS_WEB_DISTRIBUTION_ID;
+  if (distId) {
+    const paths = invalidationPathsForSlug(slug);
+    await invalidate(distId, paths);
+    return ok({ status: 'published', invalidated: paths });
+  }
+  return ok({ status: 'published', invalidated: [] });
+}
+
+function invalidationPathsForSlug(slug: string): string[] {
+  // Page edits invalidate the page URL itself plus the homepage (which
+  // commonly lists / links to it). Tighter graphs are out of scope; spec
+  // §5.1 pattern 1 acknowledges 60s cache lag is acceptable for indices.
+  if (slug === 'index') return ['/'];
+  return [`/${slug}`, '/'];
+}
+
+let _cf: CloudFrontClient | null = null;
+function getCloudFront(): CloudFrontClient {
+  // CloudFront is a global service; SDK still requires a region.
+  if (!_cf) _cf = new CloudFrontClient({ region: 'us-east-1' });
+  return _cf;
+}
+
+async function invalidate(distributionId: string, paths: string[]): Promise<void> {
+  const cf = getCloudFront();
+  await cf.send(
+    new CreateInvalidationCommand({
+      DistributionId: distributionId,
+      InvalidationBatch: {
+        CallerReference: `ccms-${Date.now()}`,
+        Paths: { Quantity: paths.length, Items: paths },
+      },
+    }),
+  );
 }
 
 // --- Helpers --------------------------------------------------------------

@@ -1,4 +1,8 @@
 import {
+  CloudFrontClient,
+  CreateInvalidationCommand,
+} from '@aws-sdk/client-cloudfront';
+import {
   DynamoDBClient,
   type DynamoDBClient as DynamoDBClientType,
 } from '@aws-sdk/client-dynamodb';
@@ -16,6 +20,7 @@ beforeAll(() => {
 });
 
 const ddbMock = mockClient(DynamoDBDocumentClient);
+const cfMock = mockClient(CloudFrontClient);
 
 // Lazy import so beforeAll's env var is set before the module reads it.
 async function loadHandler() {
@@ -25,6 +30,8 @@ async function loadHandler() {
 
 beforeEach(async () => {
   ddbMock.reset();
+  cfMock.reset();
+  delete process.env.CCMS_WEB_DISTRIBUTION_ID;
   const { setSourceFactory } = await loadHandler();
   // Inject a source backed by the mocked client, so handler.ts code goes
   // through dynamoSource and the mock intercepts every command.
@@ -197,5 +204,66 @@ describe('PUT /content/:slug', () => {
       makeEvent({ method: 'PUT', path: '/content/home', tenant: 'default' }),
     );
     expect(res.statusCode).toBe(400);
+  });
+});
+
+describe('POST /content/:slug/publish', () => {
+  it('updates DDB status and invalidates expected CloudFront paths', async () => {
+    process.env.CCMS_WEB_DISTRIBUTION_ID = 'E1234DIST';
+    ddbMock.on(GetCommand).resolves({
+      Item: { pk: 'TENANT#default', sk: 'PAGE#about', collection: 'pages', id: 'about', data: { title: 'About' } },
+    });
+    ddbMock.on(PutCommand).resolves({});
+    cfMock.on(CreateInvalidationCommand).resolves({});
+
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'POST', path: '/content/about/publish', tenant: 'default' }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    const cfCalls = cfMock.commandCalls(CreateInvalidationCommand);
+    expect(cfCalls).toHaveLength(1);
+    expect(cfCalls[0]?.args[0].input.DistributionId).toBe('E1234DIST');
+    expect(cfCalls[0]?.args[0].input.InvalidationBatch?.Paths?.Items).toEqual(['/about', '/']);
+  });
+
+  it('homepage publish invalidates only /', async () => {
+    process.env.CCMS_WEB_DISTRIBUTION_ID = 'E1234DIST';
+    ddbMock.on(GetCommand).resolves({
+      Item: { pk: 'TENANT#default', sk: 'PAGE#index', collection: 'pages', id: 'index', data: {} },
+    });
+    ddbMock.on(PutCommand).resolves({});
+    cfMock.on(CreateInvalidationCommand).resolves({});
+
+    const { handler } = await loadHandler();
+    await handler(makeEvent({ method: 'POST', path: '/content/index/publish', tenant: 'default' }));
+
+    expect(cfMock.commandCalls(CreateInvalidationCommand)[0]?.args[0].input.InvalidationBatch?.Paths?.Items).toEqual(['/']);
+  });
+
+  it('skips invalidation when CCMS_WEB_DISTRIBUTION_ID is unset', async () => {
+    ddbMock.on(GetCommand).resolves({
+      Item: { pk: 'TENANT#default', sk: 'PAGE#about', collection: 'pages', id: 'about', data: {} },
+    });
+    ddbMock.on(PutCommand).resolves({});
+
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'POST', path: '/content/about/publish', tenant: 'default' }),
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(cfMock.commandCalls(CreateInvalidationCommand)).toHaveLength(0);
+    expect(JSON.parse(res.body!)).toMatchObject({ status: 'published', invalidated: [] });
+  });
+
+  it('404s when entry does not exist', async () => {
+    ddbMock.on(GetCommand).resolves({});
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'POST', path: '/content/missing/publish', tenant: 'default' }),
+    );
+    expect(res.statusCode).toBe(404);
   });
 });

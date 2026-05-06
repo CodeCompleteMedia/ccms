@@ -144,34 +144,9 @@ export default $config({
       },
     });
 
-    // === Phase 1 §2 — Editor API Lambda ===
-
-    const apiHandler = new sst.aws.Function("ccms-api-handler", {
-      handler: "../../packages/server/src/api/handler.handler",
-      link: [table],
-      environment: {
-        CCMS_TABLE_NAME: table.name,
-      },
-    });
-
-    const api = new sst.aws.ApiGatewayV2("ccms-api", {
-      cors: {
-        allowMethods: ["*"],
-        allowHeaders: ["Authorization", "Content-Type", "X-CCMS-Tenant"],
-        allowOrigins: ["*"],
-        allowCredentials: false,
-        maxAge: "24 hours",
-      },
-    });
-
-    // Single Lambda handles every route via internal switch. JWT enforcement
-    // for protected routes is currently in the handler itself (it 401s if
-    // event.requestContext.authorizer.jwt.claims is missing). Adding
-    // API-Gateway-level JWT authorizer comes in the auth-bridge round.
-    api.route("ANY /{proxy+}", apiHandler.arn);
-    api.route("GET /health", apiHandler.arn);
-
     // === Phase 1 §3 — SSR Lambda for tenant sites ===
+    // (Defined before §2 so the API Lambda can reference web.nodes.cdn.id
+    //  for CloudFront invalidation on publish.)
 
     const web = new sst.aws.Astro("ccms-web", {
       path: "../../apps/web",
@@ -187,6 +162,57 @@ export default $config({
         CCMS_DEFAULT_TENANT_ID: "default",
       },
     });
+
+    // === Phase 1 §2 — Editor API Lambda ===
+
+    const apiHandler = new sst.aws.Function("ccms-api-handler", {
+      handler: "../../packages/server/src/api/handler.handler",
+      link: [table],
+      permissions: [
+        {
+          // §2.4 — invalidate paths on the data-plane distribution after
+          // publish. CloudFront resource ARNs aren't deterministically
+          // scopable here without circular dep on the distribution; '*' is
+          // acceptable since the only CloudFront action granted is
+          // CreateInvalidation on a single distribution we own.
+          actions: ["cloudfront:CreateInvalidation"],
+          resources: ["*"],
+        },
+      ],
+      environment: {
+        CCMS_TABLE_NAME: table.name,
+        CCMS_WEB_DISTRIBUTION_ID: web.nodes.cdn.nodes.distribution.id,
+      },
+    });
+
+    const api = new sst.aws.ApiGatewayV2("ccms-api", {
+      cors: {
+        allowMethods: ["*"],
+        allowHeaders: ["Authorization", "Content-Type", "X-CCMS-Tenant"],
+        allowOrigins: ["*"],
+        allowCredentials: false,
+        maxAge: "24 hours",
+      },
+    });
+
+    // §2.6 / §2.1 — Cognito JWT authorizer. Routes that need a logged-in
+    // user attach it; /health stays open. OPTIONS preflights bypass the
+    // authorizer automatically in API Gateway HTTP API.
+    const cognitoAuth = api.addAuthorizer({
+      name: "cognito",
+      jwt: {
+        issuer: $interpolate`https://cognito-idp.us-west-2.amazonaws.com/${userPool.id}`,
+        audiences: [editorClient.id],
+      },
+    });
+
+    const auth = { jwt: { authorizer: cognitoAuth.id } };
+
+    api.route("GET /health", apiHandler.arn);
+    api.route("GET /me", apiHandler.arn, { auth });
+    // Single greedy route covers GET/PUT/DELETE /content/:slug and
+    // POST /content/:slug/publish — handler.ts does the per-method routing.
+    api.route("ANY /content/{proxy+}", apiHandler.arn, { auth });
 
     return {
       tableName: table.name,
