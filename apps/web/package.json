@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --port 4323",
-    "build": "astro build",
+    "build": "node scripts/sync-overlay.mjs && astro build",
     "preview": "astro preview --port 4323",
     "typecheck": "astro check"
   },
   "dependencies": {
     "@ccms/core": "workspace:*",
+    "@ccms/server": "workspace:*",
     "@ccms/tokens": "workspace:*",
     "astro": "^5.1.0",
     "astro-sst": "^3.0.0"

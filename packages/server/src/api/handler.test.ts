@@ -2,6 +2,7 @@ import {
   CloudFrontClient,
   CreateInvalidationCommand,
 } from '@aws-sdk/client-cloudfront';
+import { KMSClient, SignCommand, VerifyCommand } from '@aws-sdk/client-kms';
 import {
   DynamoDBClient,
   type DynamoDBClient as DynamoDBClientType,
@@ -17,10 +18,14 @@ import type {
 
 beforeAll(() => {
   process.env.CCMS_TABLE_NAME = 'ccms-test';
+  process.env.CCMS_EDITOR_JWT_KEY_ID = 'test-key';
+  process.env.CCMS_USER_POOL_ID = 'us-west-2_test';
+  process.env.CCMS_COGNITO_CLIENT_ID = 'test-client';
 });
 
 const ddbMock = mockClient(DynamoDBDocumentClient);
 const cfMock = mockClient(CloudFrontClient);
+const kmsMock = mockClient(KMSClient);
 
 // Lazy import so beforeAll's env var is set before the module reads it.
 async function loadHandler() {
@@ -31,6 +36,7 @@ async function loadHandler() {
 beforeEach(async () => {
   ddbMock.reset();
   cfMock.reset();
+  kmsMock.reset();
   delete process.env.CCMS_WEB_DISTRIBUTION_ID;
   const { setSourceFactory } = await loadHandler();
   // Inject a source backed by the mocked client, so handler.ts code goes
@@ -267,3 +273,125 @@ describe('POST /content/:slug/publish', () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe('POST /editor/site-token', () => {
+  it('mints a 5-min site-edit JWT for a tenant the operator owns', async () => {
+    kmsMock.on(SignCommand).resolves({ Signature: new Uint8Array([1, 2, 3]) });
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({
+        method: 'POST',
+        path: '/editor/site-token',
+        body: { tenant: 'default', slug: '/about' },
+      }),
+    );
+    expect(res.statusCode).toBe(200);
+    const body = JSON.parse(res.body!);
+    expect(body.token).toMatch(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+    expect(body.expiresInSeconds).toBe(300);
+
+    const claims = JSON.parse(Buffer.from(body.token.split('.')[1], 'base64').toString('utf8'));
+    expect(claims).toMatchObject({
+      type: 'site-edit',
+      tenant: 'default',
+      slug: '/about',
+      sub: 'user-123',
+    });
+  });
+
+  it('403s if tenant is not in the JWT claim', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({
+        method: 'POST',
+        path: '/editor/site-token',
+        body: { tenant: 'someone-else', slug: '/' },
+      }),
+    );
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('400s without tenant or slug', async () => {
+    const { handler } = await loadHandler();
+    const res = await handler(
+      makeEvent({ method: 'POST', path: '/editor/site-token', body: {} }),
+    );
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+describe('in-handler auth on /content/* (overlay JWT)', () => {
+  it('accepts a Bearer overlay JWT and serves /content/:slug', async () => {
+    // Forge an unverified overlay JWT — KMS Verify is mocked to succeed.
+    const header = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+    const future = Math.floor(Date.now() / 1000) + 600;
+    const payload = b64u(
+      JSON.stringify({
+        type: 'overlay',
+        sub: 'overlay-user',
+        tenant: 'default',
+        iat: future - 60,
+        exp: future,
+      }),
+    );
+    const token = `${header}.${payload}.AAAA`;
+
+    kmsMock.on(VerifyCommand).resolves({ SignatureValid: true });
+    ddbMock.on(GetCommand).resolves({
+      Item: {
+        pk: 'TENANT#default',
+        sk: 'PAGE#home',
+        collection: 'pages',
+        id: 'home',
+        data: { title: 'Home' },
+      },
+    });
+
+    const { handler } = await loadHandler();
+    // No claims (no API Gateway authorizer for /content/*); pass via header.
+    const event = makeEvent({
+      method: 'GET',
+      path: '/content/home',
+      tenant: 'default',
+      claims: null,
+    });
+    event.headers.authorization = `Bearer ${token}`;
+    const res = await handler(event);
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body!).data.title).toBe('Home');
+  });
+
+  it('401s without any valid token', async () => {
+    kmsMock.on(VerifyCommand).resolves({ SignatureValid: false });
+    const { handler } = await loadHandler();
+    const event = makeEvent({
+      method: 'GET',
+      path: '/content/home',
+      tenant: 'default',
+      claims: null,
+    });
+    event.headers.authorization = 'Bearer not-a-real-jwt';
+    const res = await handler(event);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('401s without an Authorization header at all', async () => {
+    const { handler } = await loadHandler();
+    const event = makeEvent({
+      method: 'GET',
+      path: '/content/home',
+      tenant: 'default',
+      claims: null,
+    });
+    const res = await handler(event);
+    expect(res.statusCode).toBe(401);
+  });
+});
+
+function b64u(s: string): string {
+  return Buffer.from(s, 'utf8')
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}

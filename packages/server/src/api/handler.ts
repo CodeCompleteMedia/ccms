@@ -10,25 +10,29 @@ import type {
   APIGatewayProxyEventV2WithJWTAuthorizer,
   APIGatewayProxyStructuredResultV2,
 } from 'aws-lambda';
+import { verifyCognitoAccessToken } from '../cognito.js';
+import { signSiteEditToken, verifyEditorToken } from '../jwt.js';
 
 /**
  * Editor API Lambda — Phase 1 §2.
  *
- * Routes (all behind API Gateway HTTP API + Cognito JWT authorizer except /health):
- *   GET  /health
- *   GET  /me
- *   GET  /content/:slug
- *   PUT  /content/:slug      (upsert; collection passed in body)
- *   DELETE /content/:slug?collection=...
+ * Routes:
+ *   GET    /health                   open
+ *   GET    /me                       Cognito authorizer (API Gateway)
+ *   POST   /editor/site-token        Cognito authorizer (API Gateway)
+ *   GET    /content/:slug            in-handler auth (Cognito OR overlay JWT)
+ *   PUT    /content/:slug            in-handler auth (Cognito OR overlay JWT)
+ *   DELETE /content/:slug            in-handler auth (Cognito OR overlay JWT)
+ *   POST   /content/:slug/publish    in-handler auth (Cognito OR overlay JWT)
  *
- * Future rounds add POST /content/:slug/publish (CDN invalidation),
- * POST /editor/site-token (auth bridge), media + tokens routes per
- * Appendix A.1.
+ * /content/* uses in-handler verification because it accepts BOTH Cognito
+ * access tokens (from the SPA) and KMS-signed overlay JWTs (from the
+ * inline editor on tenant domains). API Gateway's built-in JWT authorizer
+ * supports only one issuer, so we drop it for these routes.
  *
  * Tenant isolation: every authenticated route validates that
- * X-CCMS-Tenant ∈ jwt.claims.tenants[] BEFORE constructing the
- * dynamoSource. dynamoSource then prepends TENANT#<id> to every key.
- * Spec §6.2.
+ * X-CCMS-Tenant ∈ authCtx.tenants BEFORE constructing the dynamoSource.
+ * dynamoSource then prepends TENANT#<id> to every key (spec §6.2).
  */
 
 const tableName = required('CCMS_TABLE_NAME');
@@ -36,23 +40,26 @@ const tableName = required('CCMS_TABLE_NAME');
 type Event = APIGatewayProxyEventV2WithJWTAuthorizer;
 type Result = APIGatewayProxyStructuredResultV2;
 
+interface AuthContext {
+  sub: string;
+  tenants: string[];
+  role: string;
+  email?: string;
+  /** 'cognito' for SPA-direct calls; 'overlay' for inline-editor calls. */
+  source: 'cognito' | 'overlay';
+}
+
 export type SourceMode = 'readonly' | 'readwrite';
 export type SourceFactory = (tenantId: string, mode: SourceMode) => ContentSource;
 
-/**
- * Default factory: lets dynamoSource construct its own DDB client. Tests
- * override via setSourceFactory to inject a source backed by aws-sdk-client-mock.
- */
 const defaultSourceFactory: SourceFactory = (tenantId, mode) =>
   createDynamoSource({ tableName, tenantId, mode });
 
 let sourceFactory: SourceFactory = defaultSourceFactory;
 
-/** Test seam — override the factory used by request handlers. */
 export function setSourceFactory(factory: SourceFactory): void {
   sourceFactory = factory;
 }
-
 export function resetSourceFactory(): void {
   sourceFactory = defaultSourceFactory;
 }
@@ -64,21 +71,25 @@ export const handler = async (event: Event): Promise<Result> => {
   try {
     if (method === 'GET' && path === '/health') return ok({ status: 'ok' });
 
-    // Everything below requires JWT.
-    const claims = event.requestContext.authorizer?.jwt?.claims;
-    if (!claims) return error(401, 'unauthorized');
+    const authCtx = await getAuthContext(event);
+    if (!authCtx) return error(401, 'unauthorized');
 
-    if (method === 'GET' && path === '/me') return handleMe(claims);
+    if (method === 'GET' && path === '/me') return handleMe(authCtx);
+
+    if (method === 'POST' && path === '/editor/site-token') {
+      // Site-token issuance is reserved for SPA-issued requests (Cognito
+      // session). An overlay user can't bootstrap another bridge.
+      if (authCtx.source !== 'cognito') return error(403, 'cognito_required');
+      return handleSiteToken(authCtx, event);
+    }
 
     const tenantId = event.headers['x-ccms-tenant'];
     if (!tenantId) return error(400, 'missing X-CCMS-Tenant header');
-    const allowed = parseTenantsClaim(claims.tenants);
-    if (!allowed.includes(tenantId)) return error(403, 'tenant_forbidden');
+    if (!authCtx.tenants.includes(tenantId)) return error(403, 'tenant_forbidden');
 
     const publishMatch = path.match(/^\/content\/(.+)\/publish$/);
     if (publishMatch && method === 'POST') {
-      const slug = decodeURIComponent(publishMatch[1]!);
-      return handlePublishContent(tenantId, slug);
+      return handlePublishContent(tenantId, decodeURIComponent(publishMatch[1]!));
     }
 
     const slugMatch = path.match(/^\/content\/(.+)$/);
@@ -96,22 +107,89 @@ export const handler = async (event: Event): Promise<Result> => {
   }
 };
 
-function handleMe(claims: Record<string, unknown>): Result {
-  return ok({
-    sub: claims.sub,
-    email: claims.email,
-    tenants: parseTenantsClaim(claims.tenants),
-    role: claims.role ?? 'editor',
-  });
+// --- Auth -----------------------------------------------------------------
+
+/**
+ * Resolve a request's identity from any of the supported token sources:
+ *   1. API Gateway Cognito authorizer (claims already on the event)
+ *   2. Bearer overlay JWT (KMS-signed, minted per render by SSR)
+ *   3. Bearer Cognito access token (verified locally via aws-jwt-verify)
+ */
+async function getAuthContext(event: Event): Promise<AuthContext | null> {
+  // 1) Pre-verified Cognito claims from API Gateway authorizer.
+  const claims = event.requestContext.authorizer?.jwt?.claims;
+  if (claims) {
+    return {
+      sub: String(claims.sub ?? ''),
+      tenants: parseTenantsClaim(claims.tenants),
+      role: typeof claims.role === 'string' ? claims.role : 'editor',
+      email: typeof claims.email === 'string' ? claims.email : undefined,
+      source: 'cognito',
+    };
+  }
+
+  // 2/3) Bearer token in Authorization header — try overlay first (one
+  // KMS Verify call), fall back to Cognito (cached JWKS verification).
+  const auth = event.headers.authorization ?? event.headers.Authorization;
+  if (!auth || typeof auth !== 'string' || !auth.startsWith('Bearer ')) return null;
+  const token = auth.slice('Bearer '.length).trim();
+  if (!token) return null;
+
+  const overlay = await verifyEditorToken(token);
+  if (overlay && overlay.type === 'overlay') {
+    return {
+      sub: overlay.sub,
+      tenants: [overlay.tenant],
+      role: 'editor',
+      source: 'overlay',
+    };
+  }
+
+  const cognito = await verifyCognitoAccessToken(token);
+  if (cognito) {
+    return {
+      sub: cognito.sub,
+      tenants: parseTenantsClaim((cognito as Record<string, unknown>).tenants),
+      role:
+        typeof (cognito as Record<string, unknown>).role === 'string'
+          ? ((cognito as Record<string, unknown>).role as string)
+          : 'editor',
+      email:
+        typeof (cognito as Record<string, unknown>).email === 'string'
+          ? ((cognito as Record<string, unknown>).email as string)
+          : undefined,
+      source: 'cognito',
+    };
+  }
+
+  return null;
+}
+
+// --- Route handlers -------------------------------------------------------
+
+function handleMe(ctx: AuthContext): Result {
+  return ok({ sub: ctx.sub, email: ctx.email, tenants: ctx.tenants, role: ctx.role });
+}
+
+async function handleSiteToken(ctx: AuthContext, event: Event): Promise<Result> {
+  const body = parseJsonBody(event);
+  if (!body) return error(400, 'invalid_json');
+  const tenant = String(body.tenant ?? '');
+  const slug = String(body.slug ?? '');
+  if (!tenant || !slug) return error(400, 'tenant and slug required');
+  if (!ctx.tenants.includes(tenant)) return error(403, 'tenant_forbidden');
+
+  const token = await signSiteEditToken({ sub: ctx.sub, tenant, slug });
+  // The redirectUrl uses the tenant's resolved domain in production. With
+  // no agency domains registered yet, callers (the SPA) construct the
+  // tenant URL themselves; we return just the token + slug for now.
+  return ok({ token, slug, expiresInSeconds: 300 });
 }
 
 async function handleGetContent(tenantId: string, slug: string): Promise<Result> {
   const source = sourceFactory(tenantId, 'readonly');
-  // Phase 1 read shape: 'pages' is the default collection. Other collections
-  // can be addressed via query params later; out of scope for this round.
   try {
-    const entry = await source.get('pages', slug);
-    return ok(entry);
+    return ok(await source.get('pages', slug));
   } catch (e) {
     if (e instanceof EntryNotFoundError) return error(404, 'not_found');
     throw e;
@@ -132,7 +210,6 @@ async function handlePutContent(
   const source = sourceFactory(tenantId, 'readwrite');
   try {
     if (data !== undefined) {
-      // Upsert: try create, fall back to update if exists.
       try {
         await source.create(collection, slug, data);
       } catch (e) {
@@ -147,7 +224,6 @@ async function handlePutContent(
     } else {
       return error(400, 'expected `data` or `patch` in body');
     }
-    // TODO §2.3 polish: write audit entry (PK AUDIT#<tenant>#<yyyy-mm>)
     return noContent();
   } catch (e) {
     if (e instanceof EntryNotFoundError) return error(404, 'not_found');
@@ -174,7 +250,6 @@ async function handleDeleteContent(
 
 async function handlePublishContent(tenantId: string, slug: string): Promise<Result> {
   const source = sourceFactory(tenantId, 'readwrite');
-  // Mark the entry as published. Fail-fast if it doesn't exist.
   try {
     await source.update<{ status: string; published_at: string }>('pages', slug, {
       status: 'published',
@@ -185,10 +260,6 @@ async function handlePublishContent(tenantId: string, slug: string): Promise<Res
     throw e;
   }
 
-  // Invalidate the affected paths on the data-plane distribution. If the
-  // distribution id env var isn't set (e.g. in tests), the invalidation is
-  // skipped — publish still succeeds in DDB and the next cache miss will
-  // pick up the change after `max-age=60` regardless.
   const distId = process.env.CCMS_WEB_DISTRIBUTION_ID;
   if (distId) {
     const paths = invalidationPathsForSlug(slug);
@@ -199,16 +270,12 @@ async function handlePublishContent(tenantId: string, slug: string): Promise<Res
 }
 
 function invalidationPathsForSlug(slug: string): string[] {
-  // Page edits invalidate the page URL itself plus the homepage (which
-  // commonly lists / links to it). Tighter graphs are out of scope; spec
-  // §5.1 pattern 1 acknowledges 60s cache lag is acceptable for indices.
   if (slug === 'index') return ['/'];
   return [`/${slug}`, '/'];
 }
 
 let _cf: CloudFrontClient | null = null;
 function getCloudFront(): CloudFrontClient {
-  // CloudFront is a global service; SDK still requires a region.
   if (!_cf) _cf = new CloudFrontClient({ region: 'us-east-1' });
   return _cf;
 }
@@ -229,11 +296,7 @@ async function invalidate(distributionId: string, paths: string[]): Promise<void
 // --- Helpers --------------------------------------------------------------
 
 function ok(body: unknown): Result {
-  return {
-    statusCode: 200,
-    headers: corsHeaders(),
-    body: JSON.stringify(body),
-  };
+  return { statusCode: 200, headers: corsHeaders(), body: JSON.stringify(body) };
 }
 
 function noContent(): Result {
@@ -249,9 +312,6 @@ function error(statusCode: number, message: string): Result {
 }
 
 function corsHeaders(): Record<string, string> {
-  // Set at the API Gateway level too (sst.config.ts), but echoing here keeps
-  // local-test responses sane and ensures preflight short-circuits don't
-  // race the gateway config.
   return {
     'content-type': 'application/json',
     'access-control-allow-origin': '*',

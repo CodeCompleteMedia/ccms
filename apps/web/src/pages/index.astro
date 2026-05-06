@@ -3,11 +3,22 @@ import { getTenantByHost } from '../lib/tenant.ts';
 import { getReadSource } from '../lib/content.ts';
 import { EntryNotFoundError } from '@ccms/core/content-source';
 import { compileTokensForTenant } from '@ccms/tokens';
+import {
+  handleEditorBridgeRequest,
+  readEditorSession,
+} from '../lib/editor-session.ts';
 
 const tenant = await getTenantByHost(Astro.request.headers.get('host') ?? undefined);
 if (!tenant) {
   return new Response('tenant not found', { status: 404 });
 }
+
+// §5.2.3 auth bridge — if ?ccms-editor=<jwt> is present, validate, set
+// cookie, 302 to the clean URL. Returns null when not applicable.
+const bridgeResponse = await handleEditorBridgeRequest(Astro.request, tenant.id);
+if (bridgeResponse) return bridgeResponse;
+
+const editor = await readEditorSession(Astro.request, tenant.id);
 
 interface PageData {
   title?: string;
@@ -34,7 +45,27 @@ try {
 }
 
 // §3.8 — per-tenant token CSS, memoized by (tenantId, contentVersion).
-const tokensCss = compileTokensForTenant(tenant);
+const tokensCss = compileTokensForTenant({
+  tenantId: tenant.id,
+  contentVersion: tenant.contentVersion,
+  tokens: tenant.tokens,
+});
+
+// §3.7 — editor renders aren't cacheable (they include a per-render JWT).
+if (editor) {
+  Astro.response.headers.set('Cache-Control', 'private, no-store');
+} else {
+  Astro.response.headers.set(
+    'Cache-Control',
+    'public, max-age=60, stale-if-error=86400',
+  );
+}
+
+const apiUrl = process.env.CCMS_API_URL ?? '';
+// Overlay bundle is built by `packages/overlay` and copied into
+// apps/web/public/_assets/ccms/overlay.js by apps/web's prebuild step.
+// Stable filename (vs hashed) is acceptable here since CloudFront's default
+// cache TTL is short and the bundle is small.
 ---
 
 <!doctype html>
@@ -43,6 +74,13 @@ const tokensCss = compileTokensForTenant(tenant);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{page.data.title ?? 'CCMS'}</title>
+    {editor && (
+      <>
+        <meta name="ccms:api-url" content={apiUrl} />
+        <meta name="ccms:editor-token" content={editor.apiToken} />
+        <script src="/_assets/ccms/overlay.js" defer is:inline></script>
+      </>
+    )}
     <style id="ccms-tokens" is:inline set:html={tokensCss}></style>
     <style is:global>
       :root { color-scheme: light dark; }

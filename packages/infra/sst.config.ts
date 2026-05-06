@@ -144,46 +144,29 @@ export default $config({
       },
     });
 
-    // === Phase 1 §3 — SSR Lambda for tenant sites ===
-    // (Defined before §2 so the API Lambda can reference web.nodes.cdn.id
-    //  for CloudFront invalidation on publish.)
-
-    const web = new sst.aws.Astro("ccms-web", {
-      path: "../../apps/web",
-      // Read-only DDB access — spec §6.3.
-      permissions: [
-        {
-          actions: ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:BatchGetItem"],
-          resources: [table.arn, $interpolate`${table.arn}/index/*`],
-        },
-      ],
-      environment: {
-        CCMS_TABLE_NAME: table.name,
-        CCMS_DEFAULT_TENANT_ID: "default",
-      },
+    // === Phase 1 auth bridge — KMS asymmetric key for short-lived JWTs ===
+    //
+    // Used by:
+    //   - Editor API:   sign 5-min site-edit tokens (POST /editor/site-token)
+    //   - SSR Lambda:   verify site-edit tokens; sign 10-min overlay tokens
+    //                   per render
+    //   - Editor API:   verify overlay tokens on /content/* writes
+    //
+    // RSA_2048 is the smallest key size accepted for SIGN_VERIFY usage and
+    // matches what the API Gateway JWT authorizer expects when we eventually
+    // route overlay JWTs through it (we don't here; we verify in-handler).
+    const editorJwtKey = new aws.kms.Key("ccms-editor-jwt-key", {
+      description: "Signing key for short-lived editor session JWTs (spec §5.2.3).",
+      keyUsage: "SIGN_VERIFY",
+      customerMasterKeySpec: "RSA_2048",
+      enableKeyRotation: false, // KMS doesn't rotate asymmetric keys; rotate by replacement.
+    });
+    const editorJwtKeyAlias = new aws.kms.Alias("ccms-editor-jwt-key-alias", {
+      name: $interpolate`alias/ccms-${$app.stage}-editor-jwt`,
+      targetKeyId: editorJwtKey.keyId,
     });
 
-    // === Phase 1 §2 — Editor API Lambda ===
-
-    const apiHandler = new sst.aws.Function("ccms-api-handler", {
-      handler: "../../packages/server/src/api/handler.handler",
-      link: [table],
-      permissions: [
-        {
-          // §2.4 — invalidate paths on the data-plane distribution after
-          // publish. CloudFront resource ARNs aren't deterministically
-          // scopable here without circular dep on the distribution; '*' is
-          // acceptable since the only CloudFront action granted is
-          // CreateInvalidation on a single distribution we own.
-          actions: ["cloudfront:CreateInvalidation"],
-          resources: ["*"],
-        },
-      ],
-      environment: {
-        CCMS_TABLE_NAME: table.name,
-        CCMS_WEB_DISTRIBUTION_ID: web.nodes.cdn.nodes.distribution.id,
-      },
-    });
+    // === Phase 1 §2 — API Gateway (declared first so web env can reference api.url) ===
 
     const api = new sst.aws.ApiGatewayV2("ccms-api", {
       cors: {
@@ -195,9 +178,78 @@ export default $config({
       },
     });
 
-    // §2.6 / §2.1 — Cognito JWT authorizer. Routes that need a logged-in
-    // user attach it; /health stays open. OPTIONS preflights bypass the
-    // authorizer automatically in API Gateway HTTP API.
+    // === Phase 1 §3 — SSR Lambda for tenant sites ===
+
+    const web = new sst.aws.Astro("ccms-web", {
+      path: "../../apps/web",
+      permissions: [
+        // Read content + tenant config (spec §6.3 read-only posture).
+        {
+          actions: ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:BatchGetItem"],
+          resources: [table.arn, $interpolate`${table.arn}/index/*`],
+        },
+        // Write/read SESSION#* items only (auth bridge cookie sessions).
+        // SST permissions don't accept conditions directly; the IAM-level
+        // narrowing to LeadingKeys=SESSION#* lands when we wire §3.9. For
+        // now, the application-level wrapper is the active control —
+        // only the bridge module touches these keys.
+        {
+          actions: ["dynamodb:PutItem", "dynamodb:DeleteItem"],
+          resources: [table.arn],
+        },
+        // Sign overlay JWTs (one per render); verify site-edit JWTs.
+        {
+          actions: ["kms:Sign", "kms:GetPublicKey", "kms:Verify"],
+          resources: [editorJwtKey.arn],
+        },
+      ],
+      environment: {
+        CCMS_TABLE_NAME: table.name,
+        CCMS_DEFAULT_TENANT_ID: "default",
+        CCMS_EDITOR_JWT_KEY_ID: editorJwtKey.keyId,
+        CCMS_API_URL: api.url,
+      },
+    });
+
+    // === Phase 1 §2 — Editor API Lambda ===
+
+    const apiHandler = new sst.aws.Function("ccms-api-handler", {
+      handler: "../../packages/server/src/api/handler.handler",
+      link: [table],
+      permissions: [
+        {
+          // §2.4 — invalidate paths on the data-plane distribution after
+          // publish. '*' is acceptable since the only CloudFront action
+          // granted is CreateInvalidation on a single distribution we own.
+          actions: ["cloudfront:CreateInvalidation"],
+          resources: ["*"],
+        },
+        {
+          // Verify overlay JWTs from inline editor saves.
+          actions: ["kms:GetPublicKey", "kms:Verify"],
+          resources: [editorJwtKey.arn],
+        },
+        {
+          // Sign site-edit JWTs returned from POST /editor/site-token.
+          actions: ["kms:Sign"],
+          resources: [editorJwtKey.arn],
+        },
+      ],
+      environment: {
+        CCMS_TABLE_NAME: table.name,
+        CCMS_WEB_DISTRIBUTION_ID: web.nodes.cdn.nodes.distribution.id,
+        CCMS_EDITOR_JWT_KEY_ID: editorJwtKey.keyId,
+        // Used by aws-jwt-verify on /content/* (in-handler Cognito verification).
+        CCMS_USER_POOL_ID: userPool.id,
+        CCMS_COGNITO_CLIENT_ID: editorClient.id,
+      },
+    });
+
+    // §2.6 / §2.1 — Cognito JWT authorizer. Gates SPA-only routes
+    // (/me, /editor/site-token). /content/* uses in-handler verification
+    // because it needs to accept BOTH Cognito tokens (SPA writes) and
+    // KMS-signed overlay tokens (inline editor writes) — API Gateway's
+    // built-in JWT authorizer only supports a single issuer.
     const cognitoAuth = api.addAuthorizer({
       name: "cognito",
       jwt: {
@@ -210,9 +262,11 @@ export default $config({
 
     api.route("GET /health", apiHandler.arn);
     api.route("GET /me", apiHandler.arn, { auth });
-    // Single greedy route covers GET/PUT/DELETE /content/:slug and
-    // POST /content/:slug/publish — handler.ts does the per-method routing.
-    api.route("ANY /content/{proxy+}", apiHandler.arn, { auth });
+    api.route("POST /editor/site-token", apiHandler.arn, { auth });
+    // No API-Gateway authorizer here — handler verifies both Cognito and
+    // overlay JWTs internally. Authorization-header check is mandatory in
+    // the handler; missing/invalid → 401.
+    api.route("ANY /content/{proxy+}", apiHandler.arn);
 
     return {
       tableName: table.name,
